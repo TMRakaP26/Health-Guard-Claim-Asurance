@@ -55,6 +55,32 @@ class AuthTest extends TestCase
         ]);
     }
 
+    public function test_registration_accepts_empty_optional_profile_fields(): void
+    {
+        $response = $this->postJson('/api/register', [
+            'name' => 'Minimal Client',
+            'email' => 'minimal-client@example.com',
+            'username' => '',
+            'phone' => '',
+            'date_of_birth' => '',
+            'bpjs_number' => '',
+            'address' => '',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertCreated();
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'minimal-client@example.com',
+            'username' => null,
+            'phone' => null,
+            'date_of_birth' => null,
+            'bpjs_number' => null,
+            'address' => null,
+        ]);
+    }
+
     public function test_user_can_login_with_valid_credentials(): void
     {
         User::factory()->create(['email' => 'john@example.com']);
