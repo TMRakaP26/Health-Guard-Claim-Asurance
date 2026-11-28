@@ -58,3 +58,32 @@ Ilustrasi kesehatan bawaan digunakan kembali tanpa overlay hijau. Tidak ada gamb
 - Pemeriksaan axe, navigasi keyboard, alur klaim, pemulihan upload, dan responsivitas pada suite browser lulus.
 - Screenshot login desktop, admin 1440 px, dan formulir 360 px ditinjau. Tidak ditemukan kebutuhan revisi visual tambahan.
 - git diff --check: lulus.
+
+## Peninjauan lanjutan dengan unslop
+
+Mode: **polish**. Arah biru klinis yang sudah disetujui tetap berlaku: portal klaim untuk klien/analis/admin; tenang dan teliti; berkas layanan kesehatan dengan putih dan navy; status serta nominal menjadi fokus; garis tahapan menjadi penanda proses. Audit tidak menunjukkan kebutuhan untuk mengganti palet, font, atau ilustrasi.
+
+### Temuan dari browser
+
+- Login 390 × 844 px: bagian bawah tombol Masuk berada di y=866 px, melewati layar pertama. Ilustrasi 200 px dan margin teks mendorong formulir ke bawah.
+- Filter klaim desktop: bagian bawah tombol reset 16 px lebih rendah daripada kelima input. Margin `.field` dan label pencarian dua baris membuat kelompok kontrol tidak sejajar.
+- Daftar klaim ponsel: tiga kartu ringkasan dan filter yang renggang membuat tabel turun jauh. Kelompok tanggal dapat disusun berdampingan tanpa mengubah urutan input.
+- Tabel ponsel: ID klaim terpotong menjadi tiga baris dan nama rumah sakit menjadi beberapa baris pendek. Area gulir belum memiliki petunjuk atau target fokus keyboard yang eksplisit.
+- Label bahasa pada login selalu berbahasa Inggris, sedangkan halaman memakai bahasa Indonesia. Tautan bantuan login belum memiliki tinggi target sentuh yang sama dengan kontrol lain.
+
+### Sembilan tahap
+
+| Tahap | Hasil |
+| --- | --- |
+| 1. Spasi | Margin bawah pada field filter dihapus; grid memakai jarak 16 px. Margin paragraf pengantar login dibuat eksplisit agar tidak bertumpuk. |
+| 2. Warna | Palet biru klinis dan warna status dipertahankan; tidak menambah warna dekoratif. |
+| 3. Ikon | Penanda medis dan label ID/EN tetap; tidak menambah ikon tanpa fungsi. |
+| 4. Copy | Label pencarian menjadi “Cari klaim”; cakupan pencarian ada di placeholder. Label bahasa mengikuti locale. Ada petunjuk geser tabel. |
+| 5. Tipografi | Label filter 14 px, angka ringkasan ponsel 18 px. ID dan tanggal tetap satu baris dengan angka tabular. Judul formulir login menjadi satu-satunya h1. |
+| 6. Layout | Pengantar login ponsel menempatkan ilustrasi 96 px di samping deskripsi. Ringkasan klaim ponsel menjadi tiga baris dalam satu panel; tanggal filter berdampingan. Urutan bagian dan fungsi tetap. |
+| 7. Detail | Tabel mempunyai lebar minimum 1000 px agar kolom terbaca, region berlabel yang dapat difokuskan, dan focus ring. Tautan login mempunyai target sentuh minimum 44 px. |
+| 8. Visual | Ilustrasi yang sudah ada dipakai kembali. Screenshot menggunakan data fiktif di database E2E terpisah; tidak menambah data contoh ke aplikasi. Tidak ada prompt/gambar baru. |
+| 9. Motion | Transisi warna 140 ms dan dukungan reduced-motion dipertahankan; tidak ada animasi baru. |
+
+- [x] Audit browser dan implementasi polish sesuai arah yang sudah disetujui.
+- [ ] Verifikasi akhir: typecheck, lint, tes komponen, build, browser/axe, dan perbandingan screenshot.

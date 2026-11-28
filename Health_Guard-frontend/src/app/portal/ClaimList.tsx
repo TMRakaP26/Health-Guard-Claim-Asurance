@@ -51,7 +51,9 @@ export function ClaimList() {
             const address = XLSX.utils.encode_cell({ r, c });
             const cell = sheet[address];
             const raw = String(cell?.v ?? "").trim();
-            const value = Number(raw.replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
+            const value = Number(
+              raw.replace(/\.(?=\d{3}\b)/g, "").replace(",", "."),
+            );
             if (!raw || !Number.isFinite(value)) continue;
             sheet[address] = { t: "n", v: value, z: "#,##0.00" };
           }
