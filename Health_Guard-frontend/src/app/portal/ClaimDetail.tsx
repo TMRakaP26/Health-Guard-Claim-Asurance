@@ -1,3 +1,4 @@
+import { LocalDocumentPreview, RemoteDocumentPreview } from "./DocumentPreview";
 import { Dialog } from "./Dialog";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -14,7 +15,6 @@ import {
   MoneyInput,
   Pager,
   rupiah,
-  saveBlob,
   useAction,
   useQuery,
   validateFile,
@@ -58,23 +58,12 @@ export function ClaimDetail() {
     string,
     string
   > | null>(null);
-  const [preview, setPreview] = useState<{
-    url: string;
-    name: string;
-    mime: string;
-  } | null>(null);
   const [replyId, setReplyId] = useState<number>();
   const chatEnd = useRef<HTMLDivElement>(null);
   const orderedMessages = [...(messages.data?.data || [])].reverse();
   useEffect(() => {
     if (messages.data) chatEnd.current?.scrollIntoView?.({ block: "nearest" });
   }, [messages.data]);
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview.url);
-    },
-    [preview],
-  );
   const [file, setFile] = useState<File>();
   const [requestId, setRequestId] = useState("");
   const [progress, setProgress] = useState(0);
@@ -96,41 +85,8 @@ export function ClaimDetail() {
     requests.reload();
     payment.reload();
   }
-  async function openDocument(d: Document, download = false) {
-    const r = await api.get<Blob>(
-      "/claims/" + id + "/documents/" + d.id + "/download",
-      { responseType: "blob" },
-    );
-    if (
-      download ||
-      !["application/pdf", "image/png", "image/jpeg"].includes(
-        r.data.type.split(";")[0],
-      )
-    )
-      saveBlob(r.data, d.file_name);
-    else {
-      if (preview) URL.revokeObjectURL(preview.url);
-      setPreview({
-        url: URL.createObjectURL(r.data),
-        name: d.file_name,
-        mime: r.data.type.split(";")[0],
-      });
-    }
-  }
   function documents(items: Document[]) {
-    return items.map((d) => (
-      <div className="actions" key={d.id}>
-        <button onClick={() => void action.run(() => openDocument(d))}>
-          {t("Pratinjau", "Preview")} · {d.file_name}
-        </button>
-        <button
-          aria-label={t("Unduh ", "Download ") + d.file_name}
-          onClick={() => void action.run(() => openDocument(d, true))}
-        >
-          ↓
-        </button>
-      </div>
-    ));
+    return items.map((document) => <RemoteDocumentPreview key={id + ":" + document.id} claimId={id!} document={document} />);
   }
   return (
     <>
@@ -294,9 +250,14 @@ export function ClaimDetail() {
                     <input
                       type="file"
                       accept={fileAccept}
-                      onChange={(e) => setFile(e.target.files?.[0])}
+                      onChange={(e) => {
+                        const selected = e.target.files?.[0];
+                        setFile(undefined);
+                        if (selected) void action.run(async () => { validateFile(selected); setFile(selected); });
+                      }}
                     />
                   </Field>
+                  {file && <LocalDocumentPreview key={file.name + file.lastModified} file={file} />}
                   {user?.role === "client" && (
                     <Field
                       label={t("Untuk permintaan", "For document request")}
@@ -724,46 +685,7 @@ export function ClaimDetail() {
           </section>
         </>
       )}
-      {preview && (
-        <Dialog
-          label={preview.name}
-          onClose={() => {
-            URL.revokeObjectURL(preview.url);
-            setPreview(null);
-          }}
-        >
-          <div className="preview panel">
-            <button
-              autoFocus
-              onClick={() => {
-                URL.revokeObjectURL(preview.url);
-                setPreview(null);
-              }}
-            >
-              {t("Tutup pratinjau", "Close preview")}
-            </button>
-            <h2>{preview.name}</h2>
-            {preview.mime.startsWith("image/") ? (
-              <img
-                className="document-preview-image"
-                src={preview.url}
-                alt={preview.name}
-              />
-            ) : (
-              <iframe title={preview.name} src={preview.url} />
-            )}
-            <a href={preview.url} download={preview.name}>
-              {t("Unduh dokumen", "Download document")}
-            </a>
-            <p>
-              {t(
-                "Jika PDF tidak tampil di perangkat ini, unduh untuk membukanya.",
-                "If the PDF does not display on this device, download it to open it.",
-              )}
-            </p>
-          </div>
-        </Dialog>
-      )}
+
     </>
   );
 }
