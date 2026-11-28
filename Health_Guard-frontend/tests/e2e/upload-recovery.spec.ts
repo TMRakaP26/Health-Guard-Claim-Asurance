@@ -10,11 +10,13 @@ test("failed upload can be retried without duplicate claims or confirmed documen
   await page
     .getByLabel("Password", { exact: true })
     .fill("E2E-only-password-2026");
-  await page.getByRole("button", { name: "Selamat datang kembali" }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(/\/claims$/);
   await page.goto("/claims/new");
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
-  await page.getByLabel("Rumah sakit", { exact: true }).fill("Recovery hospital");
+  await page
+    .getByLabel("Rumah sakit", { exact: true })
+    .fill("Recovery hospital");
   await page.getByLabel("Penyakit").fill("Flu");
   await page.getByLabel("Jenis layanan").fill("Outpatient");
   await page.getByLabel("Nominal klaim (IDR)").fill("100.50");
@@ -97,13 +99,22 @@ test("failed upload can be retried without duplicate claims or confirmed documen
 
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "confirmed.pdf", exact: true }),
+    page.getByRole("button", {
+      name: "Pratinjau \u00b7 confirmed.pdf",
+      exact: true,
+    }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole("button", { name: "retry.pdf", exact: true }),
+    page.getByRole("button", {
+      name: "Pratinjau \u00b7 retry.pdf",
+      exact: true,
+    }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole("button", { name: "remove.pdf", exact: true }),
+    page.getByRole("button", {
+      name: "Pratinjau \u00b7 remove.pdf",
+      exact: true,
+    }),
   ).toHaveCount(0);
   await expect(page.getByText("submitted", { exact: true })).toHaveCount(1);
   await expect(

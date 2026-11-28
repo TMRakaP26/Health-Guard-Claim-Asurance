@@ -49,16 +49,20 @@ class AdminController extends Controller
 
     public function invite(Request $request, MailService $mail)
     {
-        $data = $request->validate(['email' => 'required|email|max:255|unique:users,email']);
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        }
+        $data = $request->validate(['email' => 'required|email|max:255|unique:users,email', 'role' => 'sometimes|required|in:client,analyst']);
         $email = strtolower($data['email']);
         $token = bin2hex(random_bytes(32));
-        $invite = AnalystInvitation::create(['email' => $email, 'token_hash' => hash('sha256', $token), 'invited_by' => $request->user()->id, 'expires_at' => now()->addDay()]);
+        $role = $data['role'] ?? 'analyst';
+        $invite = AnalystInvitation::create(['email' => $email, 'role' => $role, 'token_hash' => hash('sha256', $token), 'invited_by' => $request->user()->id, 'expires_at' => now()->addDay()]);
         $url = rtrim(config('healthguard.frontend_url'), '/').'/accept-invitation?token='.$token;
         if ($mail->available()) {
-            $mail->send($email, 'HealthGuard analyst invitation', "An administrator invited you to HealthGuard. This link expires in 24 hours:\n".$url);
+            $mail->send($email, 'HealthGuard '.$role.' invitation', "An administrator invited you to HealthGuard. This link expires in 24 hours:\n".$url);
         }
 
-        return response()->json(['id' => $invite->id, 'email' => $email, 'expires_at' => $invite->expires_at, 'invitation_url' => $url], 201)->header('Cache-Control', 'no-store');
+        return response()->json(['id' => $invite->id, 'email' => $email, 'role' => $role, 'expires_at' => $invite->expires_at, 'invitation_url' => $url], 201)->header('Cache-Control', 'no-store');
     }
 
     public function accept(Request $request)
@@ -68,12 +72,13 @@ class AdminController extends Controller
             $invite = AnalystInvitation::where('token_hash', hash('sha256', $data['token']))->lockForUpdate()->first();
             abort_unless($invite && ! $invite->accepted_at && $invite->expires_at->isFuture(), 422, 'Invitation invalid or expired.');
             abort_if(User::where('email', $invite->email)->exists(), 409, 'This email already has an account.');
-            $user = User::create(['name' => $data['name'], 'email' => $invite->email, 'password' => Hash::make($data['password']), 'role' => 'analyst']);
+            abort_unless(in_array($invite->role, ['client', 'analyst'], true), 422, 'Invalid invitation role.');
+            $user = User::create(['name' => $data['name'], 'email' => $invite->email, 'password' => Hash::make($data['password']), 'role' => $invite->role]);
             $invite->update(['accepted_at' => now()]);
 
             return $user;
         }, 5);
 
-        return response()->json(['user' => (new UserResource($user))->resolve(), 'message' => 'Account created. Sign in and enable two-factor authentication.'], 201);
+        return response()->json(['user' => (new UserResource($user))->resolve(), 'message' => 'Account created. Please sign in.'], 201);
     }
 }

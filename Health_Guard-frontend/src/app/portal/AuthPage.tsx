@@ -1,4 +1,7 @@
+import healthcareIllustration from "../../assets/login-healthcare.png";
 import { useState } from "react";
+import axios from "axios";
+import { Dialog } from "./Dialog";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import { useAuth } from "../state/AuthContext";
 import { useLocale } from "./locale";
@@ -14,6 +17,10 @@ export function AuthPage() {
   const [done, setDone] = useState("");
   const [email, setEmail] = useState("");
   const [quick, setQuick] = useState(getQuickUsers);
+  const [challenge, setChallenge] = useState<Record<string, string> | null>(
+    null,
+  );
+  const verification = useAction();
   const isRegister = path === "/register";
   const reset = path === "/reset-password";
   const forgot = path === "/forgot-password";
@@ -39,21 +46,24 @@ export function AuthPage() {
       : forgot
         ? t("Lupa password", "Forgot password")
         : invite
-          ? t("Terima undangan analis", "Accept analyst invitation")
-          : t("Selamat datang kembali", "Welcome back");
+          ? t("Terima undangan", "Accept invitation")
+          : t("Masuk ke HealthGuard", "Sign in to HealthGuard");
   return (
     <main className="auth-layout">
       <aside className="auth-art">
-        <div className="brand">✚ HealthGuard</div>
-        <h1>
-          {t("Klaim kesehatan, lebih jelas.", "Health claims, made clear.")}
-        </h1>
+        <div className="brand"><span className="brand-mark" aria-hidden="true">+</span>HealthGuard</div>
+        <h1>{t("Pengajuan klaim kesehatan", "Health claim submissions")}</h1>
         <p>
           {t(
             "Pantau pengajuan dan berkomunikasi dengan analis dalam satu tempat.",
             "Track submissions and communicate with your analyst in one place.",
           )}
         </p>
+        <img
+          className="auth-illustration"
+          src={healthcareIllustration}
+          alt=""
+        />
       </aside>
       <section className="auth-card">
         <label className="language">
@@ -77,8 +87,19 @@ export function AuthPage() {
           onSubmit={(e) => {
             const data = formValues(e);
             void action.run(async () => {
-              if (signin) await login(data);
-              else if (isRegister) await register(data);
+              if (signin) {
+                try {
+                  await login(data);
+                } catch (error) {
+                  if (
+                    axios.isAxiosError(error) &&
+                    error.response?.status === 422 &&
+                    error.response.data?.errors?.two_factor_code
+                  ) {
+                    setChallenge(data);
+                  } else throw error;
+                }
+              } else if (isRegister) await register(data);
               else if (forgot) {
                 await api.post("/forgot-password", data);
                 setDone(
@@ -105,8 +126,8 @@ export function AuthPage() {
                 });
                 setDone(
                   t(
-                    "Akun siap. Masuk dan aktifkan 2FA di profil.",
-                    "Account ready. Sign in and enable 2FA in your profile.",
+                    "Akun siap. Silakan masuk dan lengkapi profil Anda.",
+                    "Account ready. Sign in and complete your profile.",
                   ),
                 );
               }
@@ -153,20 +174,59 @@ export function AuthPage() {
               />
             </Field>
           )}
-          {signin && (
-            <Field
-              label={t(
-                "Kode 2FA / pemulihan (jika aktif)",
-                "2FA / recovery code (if enabled)",
-              )}
-            >
-              <input name="two_factor_code" autoComplete="one-time-code" />
-            </Field>
-          )}
           <button className="primary" disabled={action.busy}>
-            {action.busy ? t("Memproses…", "Working…") : title}
+            {action.busy
+              ? t("Memproses…", "Working…")
+              : signin
+                ? t("Masuk", "Sign in")
+                : title}
           </button>
         </form>
+        {challenge && signin && (
+          <Dialog
+            label={t("Verifikasi akun", "Verify account")}
+            onClose={() => setChallenge(null)}
+          >
+            <section className="panel">
+              <h2>{t("Verifikasi akun", "Verify account")}</h2>
+              <p>
+                {t(
+                  "Akun ini menggunakan autentikasi dua faktor. Masukkan kode authenticator atau kode pemulihan Anda.",
+                  "This account uses two-factor authentication. Enter your authenticator or recovery code.",
+                )}
+              </p>
+              <Feedback error={verification.error} />
+              <form
+                onSubmit={(e) => {
+                  const data = formValues(e);
+                  void verification.run(async () => {
+                    await login({ ...challenge, ...data });
+                    setChallenge(null);
+                  });
+                }}
+              >
+                <Field label={t("Kode verifikasi", "Verification code")}>
+                  <input
+                    autoFocus
+                    name="two_factor_code"
+                    required
+                    autoComplete="one-time-code"
+                  />
+                </Field>
+                <button disabled={verification.busy}>
+                  {t("Verifikasi", "Verify")}
+                </button>
+                <button
+                  type="button"
+                  disabled={verification.busy}
+                  onClick={() => setChallenge(null)}
+                >
+                  {t("Batal", "Cancel")}
+                </button>
+              </form>
+            </section>
+          </Dialog>
+        )}
         <div className="actions">
           <Link to="/">{t("Masuk", "Sign in")}</Link>
           <Link to="/register">{t("Daftar", "Register")}</Link>

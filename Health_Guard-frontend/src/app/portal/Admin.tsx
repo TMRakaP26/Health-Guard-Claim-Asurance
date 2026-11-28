@@ -112,7 +112,13 @@ export function Admin() {
             });
           }}
         >
-          <Field label={t("Email calon analis", "New analyst email")}>
+          <Field label={t("Peran undangan", "Invitation role")}>
+            <select name="role" defaultValue="analyst">
+              <option value="analyst">{t("Analis", "Analyst")}</option>
+              <option value="client">{t("Klien", "Client")}</option>
+            </select>
+          </Field>
+          <Field label={t("Email penerima undangan", "Invitation email")}>
             <input name="email" type="email" required />
           </Field>
           <button disabled={action.busy}>
@@ -132,7 +138,9 @@ export function Admin() {
         )}
       </section>
       <section className="panel">
-        <h2>{t("Rumah sakit & aturan layanan", "Hospitals & service rules")}</h2>
+        <h2>
+          {t("Rumah sakit & aturan layanan", "Hospitals & service rules")}
+        </h2>
         <Field label={t("Jenis katalog", "Catalog type")}>
           <select
             value={kind}
@@ -425,39 +433,40 @@ export function Analytics() {
           </section>
           {(["by_status", "by_provider", "by_disease", "by_type"] as const).map(
             (key) => (
-            <section className="panel" key={key}>
-              <h2>
-                {
+              <section className="panel" key={key}>
+                <h2>
                   {
-                    by_status: "Status",
-                    by_provider: t("Rumah sakit", "Hospital"),
-                    by_disease: t("Penyakit", "Disease"),
-                    by_type: t("Jenis layanan", "Service type"),
-                  }[key]
-                }
-              </h2>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>{t("Kelompok", "Group")}</th>
-                      <th>{t("Jumlah", "Count")}</th>
-                      <th>{t("Nominal", "Amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {query.data?.[key].map((g) => (
-                      <tr key={g.label}>
-                        <td>{g.label}</td>
-                        <td>{g.count}</td>
-                        <td>{rupiah(g.amount)}</td>
+                    {
+                      by_status: "Status",
+                      by_provider: t("Rumah sakit", "Hospital"),
+                      by_disease: t("Penyakit", "Disease"),
+                      by_type: t("Jenis layanan", "Service type"),
+                    }[key]
+                  }
+                </h2>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{t("Kelompok", "Group")}</th>
+                        <th className="numeric">{t("Jumlah", "Count")}</th>
+                        <th className="numeric">{t("Nominal", "Amount")}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          ))}
+                    </thead>
+                    <tbody>
+                      {query.data?.[key].map((g) => (
+                        <tr key={g.label}>
+                          <td>{g.label}</td>
+                          <td className="numeric">{g.count}</td>
+                          <td className="numeric">{rupiah(g.amount)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            ),
+          )}
         </>
       )}
     </>

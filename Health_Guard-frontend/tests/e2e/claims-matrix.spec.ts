@@ -6,7 +6,7 @@ const password = "E2E-only-password-2026";
 async function signIn(page: Page, email: string) {
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Selamat datang kembali" }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
 }
 async function reviewAndSubmit(page: Page) {
   for (let step = 0; step < 3; step++) {
@@ -37,27 +37,19 @@ test("registration, document, rejection, resubmission, partial approval and priv
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Periksa data pengajuan");
   await expect(page.getByLabel(/^Rumah sakit/)).toBeFocused();
-  await page
-    .getByLabel(/^Rumah sakit/)
-    .fill("Matrix hospital");
+  await page.getByLabel(/^Rumah sakit/).fill("Matrix hospital");
   await page.getByLabel(/^Penyakit/).fill("Flu");
-  await page
-    .getByLabel(/^Jenis layanan/)
-    .fill("Outpatient");
+  await page.getByLabel(/^Jenis layanan/).fill("Outpatient");
   await page.getByLabel(/^Nominal klaim/).fill("0");
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
-  await expect(
-    page.getByLabel(/^Nominal klaim/),
-  ).toBeFocused();
+  await expect(page.getByLabel(/^Nominal klaim/)).toBeFocused();
   await page.getByLabel(/^Nominal klaim/).fill("500.50");
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
-  await page
-    .getByLabel("Pilih dokumen pendukung")
-    .setInputFiles({
-      name: "matrix.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-1.4\nMatrix receipt"),
-    });
+  await page.getByLabel("Pilih dokumen pendukung").setInputFiles({
+    name: "matrix.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4\nMatrix receipt"),
+  });
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Kirim pengajuan" }).click();
@@ -66,7 +58,10 @@ test("registration, document, rejection, resubmission, partial approval and priv
   const id = url.split("/").at(-1)!;
   await expect(page.getByText("submitted", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "matrix.pdf", exact: true }),
+    page.getByRole("button", {
+      name: "Pratinjau \u00b7 matrix.pdf",
+      exact: true,
+    }),
   ).toBeVisible();
 
   const context = await browser.newContext();
@@ -76,12 +71,18 @@ test("registration, document, rejection, resubmission, partial approval and priv
     await signIn(analyst, "analyst@e2e.example.test");
     await expect(analyst).toHaveURL(new RegExp("/claims/" + id + "$"));
     await analyst.reload();
-    await expect(analyst.getByRole("heading", { name: id, exact: true })).toBeVisible();
-    await analyst.getByRole("link", { name: "Belum ditugaskan", exact: true }).click();
+    await expect(
+      analyst.getByRole("heading", { name: id, exact: true }),
+    ).toBeVisible();
+    await analyst
+      .getByRole("link", { name: "Belum ditugaskan", exact: true })
+      .click();
     await expect(analyst).toHaveURL(/\/claims\?scope=unassigned$/);
     await analyst.getByRole("link", { name: id, exact: true }).click();
     await analyst.getByRole("button", { name: "Ambil tugas" }).click();
-    await expect(analyst.getByRole("heading", { name: "Keputusan analis" })).toBeVisible();
+    await expect(
+      analyst.getByRole("heading", { name: "Keputusan analis" }),
+    ).toBeVisible();
     await analyst
       .getByRole("combobox", { name: /^Status/ })
       .selectOption("Rejected");

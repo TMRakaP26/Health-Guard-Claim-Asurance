@@ -30,10 +30,10 @@ Repository ini memuat **React + TypeScript**, **Laravel API + Sanctum**, dan **D
 | Pengajuan bertahap | Empat langkah formulir, draf server, validasi per field, retry/cancel unggahan |
 | Tinjauan operasional | Antrean, assignment atomik, keputusan, permintaan dokumen dan chat |
 | Pelaporan | Filter/pagination server, statistik seluruh hasil filter, analytics, CSV/XLSX untuk staf |
-| Administrasi | Undangan analis, aktivasi akun, beban kerja/SLA, katalog, pembayaran dan review penghapusan |
+| Administrasi | Undangan klien/analis, aktivasi akun, beban kerja/SLA, katalog, pembayaran dan review penghapusan |
 | Pengalaman pengguna | Indonesia/English, IDR, waktu Asia/Jakarta, tampilan responsif dan keyboard |
 
-HealthGuard **tidak melakukan transfer bank**, tidak terintegrasi dengan BPJS/sistem rumah sakit, dan tidak otomatis menentukan kelayakan medis atau polis. BPJS merupakan data profil/klaim. Provider, diagnosis dan aturan pertanggungan merupakan katalog yang dikelola organisasi; analis tetap membuat keputusan. Foto profil bersifat publik melalui storage; dokumen klaim bersifat privat.
+HealthGuard **tidak melakukan transfer bank**, tidak terintegrasi dengan BPJS/sistem rumah sakit, dan tidak otomatis menentukan kelayakan medis atau polis. BPJS lama dipertahankan sebagai data historis; form profil memakai ID sesuai peran. Provider, diagnosis dan aturan pertanggungan merupakan katalog yang dikelola organisasi; analis tetap membuat keputusan. Foto profil bersifat publik melalui storage; dokumen klaim bersifat privat.
 
 ## Stakeholder
 
@@ -43,7 +43,7 @@ Tiga role aplikasi adalah `client`, `analyst`, dan `admin`. Stakeholder lain di 
 |---|---|---|
 | Klien / pemegang akun | Mengelola profil, mengajukan klaim untuk pasien, melengkapi bukti, memantau hasil | Formulir, draf, detail, chat, notifikasi, profil |
 | Analis klaim | Mengambil klaim, meninjau bukti, meminta informasi, menetapkan keputusan | Antrean, detail, dokumen, histori, analytics |
-| Administrator | Mengelola pengguna/katalog, mengundang analis, mencatat pembayaran, review penghapusan | Administrasi dan detail klaim |
+| Administrator | Mengelola pengguna/katalog, mengundang klien/analis, mencatat pembayaran, review penghapusan | Administrasi dan detail klaim |
 | Tim keuangan | Merekonsiliasi pembayaran di luar aplikasi | Pencatatan melalui admin; belum ada role keuangan terpisah |
 | Pemilik produk / pengelola layanan | Menetapkan SLA, kategori, aturan pertanggungan dan kriteria penerimaan | Konfigurasi, katalog, laporan dan QA |
 | Pengelola privasi / auditor | Menetapkan retensi serta meninjau akses dan jejak perubahan | Kebijakan organisasi dan histori; belum ada role auditor khusus |
@@ -89,7 +89,7 @@ Registrasi publik hanya membuat klien. Analis dibuat melalui undangan admin atau
 ### Onboarding akun
 
 1. Operator menjalankan stack dan membuat administrator pertama.
-2. Admin mengundang analis. Tautan undangan berlaku 24 jam dan sekali pakai.
+2. Admin mengundang analis atau klien. Tautan undangan berlaku 24 jam dan sekali pakai.
 3. Klien mendaftar sendiri dan melengkapi profil.
 4. Staf dapat mengaktifkan TOTP dan menyimpan recovery code sekali pakai.
 5. Verifikasi email/lupa password membutuhkan mailer yang dikonfigurasi. Login biasa tidak mewajibkan email terverifikasi.
@@ -407,3 +407,5 @@ VM memakai autentikasi password; SSH dibuka jika `ssh_allowed_cidr` diisi. Boots
 | [Improvement](IMPROVEMENT.md) | Backlog dan kriteria penerimaan |
 
 Untuk kontribusi: pahami role/policy, gunakan migrasi untuk perubahan skema, perbarui tes/dokumentasi terdampak, jalankan pemeriksaan relevan. Pertahankan lima string status API dan jangan memakai fixture demo pada produksi.
+
+Perubahan portal 28 November 2026 dan hasil verifikasinya dilacak di [plan/progres](docs/PLAN-PROGRESS-2026-11-28.md).

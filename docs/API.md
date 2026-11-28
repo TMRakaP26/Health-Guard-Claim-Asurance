@@ -24,7 +24,7 @@ Base URL: /api. JSON request/response; use Accept: application/json. All protect
 | POST /login | email,password,two_factor_code(optional; mandatory when configured). Returns {user,token}. |
 | POST /forgot-password | email. Requires FEATURE_EMAIL and configured mailer. Generic result regardless of account existence. |
 | POST /reset-password | email,token,password,password_confirmation. Revokes all tokens; reset token single-use. |
-| POST /invitations/accept | token64chars,name,password,password_confirmation. Creates analyst and returns {user,message}; no auth token. |
+| POST /invitations/accept | token64chars,name,password,password_confirmation. Creates the client/analyst role stored in the invitation (ignores caller role) and returns {user,message}; no auth token. |
 
 Protected:
 - GET /user → user.
@@ -60,7 +60,7 @@ GET /claims/export (staff): same filters as list, ignores pagination. Streams CS
 | Method / path | Access, body and response |
 |---|---|
 | GET /claims/{id}/documents | Claim viewer → array of document resources |
-| POST /claims/{id}/documents | Owner; assigned analyst only for own message attachment. multipart file, optional request_id/message_id. PDF/JPG/PNG/DOC/DOCX actual MIME and extension,1byte–10MB. Foreign request/message rejected. request_id fulfillment owner only. Returns document201. |
+| POST /claims/{id}/documents | Owner; assigned analyst only for own message attachment. multipart file, optional request_id/message_id. PDF/JPG/JPEG/PNG actual MIME and extension,1byte–10MB. Foreign request/message rejected. request_id fulfillment owner only. Returns document201. |
 | GET /claims/{id}/documents/{documentId}/download | Claim viewer; private stream,no-store,nosniff. Does not accept another claim's document ID. |
 | GET /claims/{id}/messages | Claim viewer; page/per_page≤100 → paginated {id,body,created_at,user{id,name,role}|null,documents:[]} |
 | POST /claims/{id}/messages | Owner/assigned analyst; body1–4000 → {id,body,created_at}201. Attach file afterward with message_id. |
@@ -95,3 +95,9 @@ Messages require FEATURE_MESSAGES. Document metadata and filenames are only retu
 - PATCH /admin/deletion-requests/{id}: status approved/rejected,review_notes1–2000,confirm=true. Approval requires enabled retention and no open claims. See RETENTION.md.
 
 Every API endpoint is throttled. Public login/register/reset endpoints additionally use named rate limits; exports limit5/minute. API token expiry default480minutes. Request ID response header is available for successful middleware traversal; no sensitive request body is logged.
+
+## Portal update — 28 November 2026
+
+- `POST /admin/invitations`: accepts `email` and optional `role` (`client` or `analyst`, default `analyst` for compatibility). Only admins may send invitations. The token is hashed, expires in 24 hours and can be accepted once. Apply migration `2026_11_28_000000_add_role_to_analyst_invitations`.
+- User resource includes `client_id` for clients, `analyst_id` for analysts, and `user_id` for all accounts. IDs are derived from the database ID and cannot be changed by profile updates. Staff receive `client_id: null`. BPJS remains a legacy API field but is absent from profile forms.
+- Login API continues enforcing 2FA for enrolled staff. The frontend requests the code in a separate dialog only after the API validates credentials and returns a `two_factor_code` validation error.

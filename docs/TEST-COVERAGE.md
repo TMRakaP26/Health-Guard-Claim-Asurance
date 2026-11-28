@@ -1,5 +1,16 @@
 # Ticket coverage — 22 November 2026
 
+## Portal changes — 28 November 2026
+
+See [current plan and verification results](PLAN-PROGRESS-2026-11-28.md).
+
+| Test | Additional coverage |
+| --- | --- |
+| `PortalUpdatesTest.php` | Client invitation, server-enforced role, expiry/single use, admin-only access, immutable role-specific profile IDs |
+| `portal-updates.test.tsx` | Delayed DOB autofill, preservation of patient edits, free-text suggestions, profile IDs/BPJS removal, partial amount formatting/payload, private image/PDF preview, role-specific guides, conditional login challenge, notification deduplication, client invitation form |
+| `profile-admin.spec.ts` | Browser flow from admin invitation to client signup/login, profile DOB to claim autofill, analyst/admin profile identifiers, role-specific guide access |
+| Existing E2E workflows | Updated document-preview labels and image viewer assertions; removal of editable profile BPJS |
+
 ## Revised automated acceptance
 
 Final result on 22 November: **9/9 E2E passed**; after the validation-summary correction,

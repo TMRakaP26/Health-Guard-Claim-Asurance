@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { Dialog } from "./Dialog";
 import { Link, Navigate, Outlet, useNavigate, useLocation } from "react-router";
 import { useAuth } from "../state/AuthContext";
@@ -8,26 +9,80 @@ import type { Notice, Page, Catalog } from "./types";
 import api from "../api/client";
 export function Shell() {
   const location = useLocation();
+  const navigate = useNavigate();
   const { user, isLoading, logout } = useAuth();
   const { t, locale, setLocale } = useLocale();
   const action = useAction();
   const catalog = useQuery<Catalog>(user ? "/catalog" : null);
   const [count, setCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const notificationCursor = useRef<{ userId: number; latest: number } | null>(
+    null,
+  );
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     let active = true;
+    let polling = false;
     let reconnect: ReturnType<typeof setTimeout> | undefined;
     const controller = new AbortController();
     async function poll() {
+      if (polling) return;
+      polling = true;
       try {
         const r = await api.get<{ count: number }>(
           "/notifications/unread-count",
           { signal: controller.signal },
         );
         if (active) setCount(r.data.count);
+        const notices = await api.get<Page<Notice>>(
+          "/notifications?per_page=50",
+          { signal: controller.signal },
+        );
+        if (!active || !Array.isArray(notices.data.data)) return;
+        const items = notices.data.data;
+        const previous = notificationCursor.current;
+        const latest = Math.max(0, ...items.map((n) => n.id));
+        notificationCursor.current = {
+          userId: userId!,
+          latest: Math.max(
+            latest,
+            previous && previous.userId === userId ? previous.latest : 0,
+          ),
+        };
+        if (previous && previous.userId === userId) {
+          const fresh = items.filter(
+            (n) => n.id > previous.latest && !n.is_read,
+          );
+          // One popup per batch prevents a burst of notifications from covering the page.
+          if (fresh.length) {
+            const notice = fresh[0];
+            toast.info(
+              fresh.length === 1
+                ? notice.title
+                : locale === "id"
+                  ? `${fresh.length} notifikasi baru`
+                  : `${fresh.length} new notifications`,
+              {
+                id: `notification-${userId}-${notice.id}`,
+                description: fresh.length === 1 ? notice.body : undefined,
+                action: {
+                  label: locale === "id" ? "Lihat" : "View",
+                  onClick: () =>
+                    navigate(
+                      fresh.length === 1 && notice.claim_id
+                        ? "/claims/" + notice.claim_id
+                        : "/notifications",
+                    ),
+                },
+              },
+            );
+          }
+        }
       } catch {
         /* The notifications page exposes retry and errors. */
+      } finally {
+        polling = false;
       }
     }
     void poll();
@@ -68,7 +123,7 @@ export function Shell() {
       clearTimeout(reconnect);
       window.removeEventListener("healthguard:notifications-changed", refresh);
     };
-  }, [user, catalog.data?.features.realtime]);
+  }, [userId, catalog.data?.features.realtime, locale, navigate]);
   if (isLoading) return <Feedback loading />;
   if (!user)
     return (
@@ -78,39 +133,47 @@ export function Shell() {
       />
     );
   const navigation = (
-        <nav aria-label={t("Navigasi utama", "Main navigation")}>
-          <Link to="/claims">{t("Daftar klaim", "Claims")}</Link>
-          {user.role === "client" && (
-            <>
-              <Link to="/claims/new">{t("Ajukan klaim", "New claim")}</Link>
-              <Link to="/drafts">{t("Draf tersimpan", "Saved drafts")}</Link>
-            </>
-          )}
-          {user.role === "analyst" && (
-            <>
-              <Link to="/claims?scope=unassigned">
-                {t("Belum ditugaskan", "Unassigned")}
-              </Link>
-              <Link to="/claims?scope=assigned">
-                {t("Tugas saya", "My assignments")}
-              </Link>
-            </>
-          )}
-          {user.role !== "client" && (
-            <Link to="/analytics">{t("Analitik", "Analytics")}</Link>
-          )}
-          {user.role === "admin" && (
-            <Link to="/admin">{t("Administrasi", "Administration")}</Link>
-          )}
-          <Link to="/notifications">
-            {t("Notifikasi", "Notifications")}{" "}
-            <span className="badge">{count}</span>
-          </Link>
-          <Link to="/profile">
-            {t("Profil & keamanan", "Profile & security")}
-          </Link>
-          <Link to="/guide">{t("Panduan", "Guide")}</Link>
-        </nav>
+    <nav aria-label={t("Navigasi utama", "Main navigation")}>
+      <PortalLink to="/claims">{t("Daftar klaim", "Claims")}</PortalLink>
+      {user.role === "client" && (
+        <>
+          <PortalLink to="/claims/new">
+            {t("Ajukan klaim", "New claim")}
+          </PortalLink>
+          <PortalLink to="/drafts">
+            {t("Draf tersimpan", "Saved drafts")}
+          </PortalLink>
+        </>
+      )}
+      {user.role === "analyst" && (
+        <>
+          <PortalLink to="/claims?scope=unassigned">
+            {t("Belum ditugaskan", "Unassigned")}
+          </PortalLink>
+          <PortalLink to="/claims?scope=assigned">
+            {t("Tugas saya", "My assignments")}
+          </PortalLink>
+        </>
+      )}
+      {user.role !== "client" && (
+        <PortalLink to="/analytics">{t("Analitik", "Analytics")}</PortalLink>
+      )}
+      {user.role === "admin" && (
+        <PortalLink to="/admin">
+          {t("Administrasi", "Administration")}
+        </PortalLink>
+      )}
+      <PortalLink to="/notifications">
+        {t("Notifikasi", "Notifications")}{" "}
+        <span className="nav-count">{count}</span>
+      </PortalLink>
+      <PortalLink to="/profile">
+        {t("Profil & keamanan", "Profile & security")}
+      </PortalLink>
+      {user.role !== "admin" && (
+        <PortalLink to="/guide">{t("Panduan", "Guide")}</PortalLink>
+      )}
+    </nav>
   );
   return (
     <div className="app-shell">
@@ -119,7 +182,10 @@ export function Shell() {
       </a>
       <aside className="sidebar">
         <Link className="brand" to="/claims">
-          ✚ HealthGuard
+          <span className="brand-mark" aria-hidden="true">
+            +
+          </span>
+          HealthGuard
         </Link>
         <button
           className="mobile-menu-toggle"
@@ -132,17 +198,33 @@ export function Shell() {
         <p>
           {user.name}
           <br />
-          <small>{user.role}</small>
+          <small>
+            {user.role === "client"
+              ? t("Klien", "Client")
+              : user.role === "analyst"
+                ? t("Analis", "Analyst")
+                : "Administrator"}
+          </small>
         </p>
         <div className="desktop-navigation">{navigation}</div>
       </aside>
       {menuOpen && (
-        <Dialog label={t("Menu navigasi", "Navigation menu")} onClose={() => setMenuOpen(false)}>
+        <Dialog
+          label={t("Menu navigasi", "Navigation menu")}
+          onClose={() => setMenuOpen(false)}
+        >
           <div className="panel mobile-navigation">
-            <button onClick={() => setMenuOpen(false)}>{t("Tutup menu", "Close menu")}</button>
-            <div onClick={(event) => {
-              if ((event.target as HTMLElement).closest("a")) setMenuOpen(false);
-            }}>{navigation}</div>
+            <button onClick={() => setMenuOpen(false)}>
+              {t("Tutup menu", "Close menu")}
+            </button>
+            <div
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest("a"))
+                  setMenuOpen(false);
+              }}
+            >
+              {navigation}
+            </div>
           </div>
         </Dialog>
       )}
@@ -159,7 +241,7 @@ export function Shell() {
               className={locale === "id" ? "active" : ""}
               onClick={() => setLocale("id")}
             >
-              <span aria-hidden="true">🇮🇩</span> ID
+              ID
             </button>
             <button
               type="button"
@@ -167,10 +249,13 @@ export function Shell() {
               className={locale === "en" ? "active" : ""}
               onClick={() => setLocale("en")}
             >
-              <span aria-hidden="true">🇬🇧</span> EN
+              EN
             </button>
           </div>
-          <button disabled={action.busy} onClick={() => void action.run(logout)}>
+          <button
+            disabled={action.busy}
+            onClick={() => void action.run(logout)}
+          >
             {t("Keluar", "Sign out")}
           </button>
         </header>
@@ -238,45 +323,28 @@ export function Notifications() {
     </>
   );
 }
-export function Guide() {
-  const { t } = useLocale();
+
+// Query scopes are distinct destinations even though they share /claims.
+function PortalLink({ to, children }: { to: string; children: ReactNode }) {
+  const location = useLocation();
+  const [pathname, search = ""] = to.split("?");
+  const scope = new URLSearchParams(search).get("scope");
+  const currentScope = new URLSearchParams(location.search).get("scope");
+  const active =
+    pathname === "/claims"
+      ? scope
+        ? location.pathname === pathname && currentScope === scope
+        : (location.pathname === pathname && !currentScope) ||
+          (location.pathname.startsWith("/claims/") &&
+            location.pathname !== "/claims/new")
+      : location.pathname === pathname;
   return (
-    <>
-      <h1>{t("Panduan klaim", "Claim guide")}</h1>
-      <section className="panel">
-        <ol>
-          <li>
-            {t(
-              "Lengkapi profil dan data pengajuan. Simpan draf untuk melanjutkan nanti.",
-              "Complete your profile and claim details. Save a draft to continue later.",
-            )}
-          </li>
-          <li>
-            {t(
-              "Unggah bukti PDF, JPG, PNG, DOC atau DOCX, maksimal 10 MB per berkas.",
-              "Upload PDF, JPG, PNG, DOC or DOCX evidence, up to 10 MB per file.",
-            )}
-          </li>
-          <li>
-            {t(
-              "Pantau status, histori, dan chat pada detail klaim.",
-              "Follow status, history, and chat in claim details.",
-            )}
-          </li>
-          <li>
-            {t(
-              "Jika diminta informasi tambahan atau klaim ditolak/disetujui sebagian, perbaiki data lalu ajukan ulang.",
-              "If more information is requested or a claim is rejected/partially approved, correct and resubmit it.",
-            )}
-          </li>
-          <li>
-            {t(
-              "Catatan pembayaran menampilkan referensi pembayaran dari pengelola.",
-              "Payment records show payment references recorded by the administrator.",
-            )}
-          </li>
-        </ol>
-      </section>
-    </>
+    <Link
+      className="nav-link"
+      to={to}
+      aria-current={active ? "page" : undefined}
+    >
+      {children}
+    </Link>
   );
 }

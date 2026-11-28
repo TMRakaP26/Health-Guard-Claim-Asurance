@@ -425,3 +425,7 @@ CI menjalankan matriks SQLite/MySQL, bukan hanya SQLite. Smoke, concurrency dan 
 6. Perbarui resource, tipe frontend, kontrak API, diagram dan README bila perilaku berubah.
 
 Health: `/up` untuk liveness, `/health/ready` untuk database readiness pada backend. Untuk masalah 401/403/409/422, bedakan sesi, izin, konflik lifecycle dan validasi sebelum mengubah aturan bisnis.
+
+### Undangan klien dan identitas profil — 28 November 2026
+
+Jalankan migrasi baru melalui `php artisan migrate` sebelum memakai undangan klien. Tabel legacy `analyst_invitations` kini menyimpan role client/analyst; default analyst mempertahankan undangan lama. Peran saat penerimaan berasal dari record server, bukan request penerima. UserResource menyediakan ID sesuai peran (CL-/AN-/USR-); client_id untuk staf bernilai null. Pengujian PortalUpdatesTest memeriksa undangan klien, expiry, token sekali pakai, penolakan eskalasi peran, otorisasi admin dan ID profil.

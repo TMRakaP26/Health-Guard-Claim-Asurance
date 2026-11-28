@@ -44,7 +44,7 @@ export function ClaimList() {
     <>
       <header className="page-header">
         <div>
-          <p className="eyebrow">HEALTHGUARD</p>
+          <p className="eyebrow">{t("Ringkasan klaim", "Claim overview")}</p>
           <h1>{t("Daftar klaim", "Claims")}</h1>
         </div>
         {user?.role === "client" ? (
@@ -164,8 +164,12 @@ export function ClaimList() {
                     "Status",
                     t("Analis", "Analyst"),
                     t("Tanggal", "Submitted"),
-                  ].map((s) => (
-                    <th scope="col" key={s}>
+                  ].map((s, index) => (
+                    <th
+                      scope="col"
+                      key={s}
+                      className={index === 3 ? "numeric" : undefined}
+                    >
                       {s}
                     </th>
                   ))}
@@ -183,9 +187,11 @@ export function ClaimList() {
                       {c.provider_name}
                       <small>{c.disease_name || "—"}</small>
                     </td>
-                    <td>{rupiah(c.amount)}</td>
+                    <td className="numeric">{rupiah(c.amount)}</td>
                     <td>
-                      <span className="badge">{c.status}</span>
+                      <span className="badge" data-status={c.status}>
+                        {c.status}
+                      </span>
                     </td>
                     <td>{c.assigned_analyst?.name || "—"}</td>
                     <td>{date(c.date_submitted)}</td>

@@ -288,7 +288,8 @@ src/
 │   ├── utils/cookies.ts        # Identitas quick sign-in
 │   └── portal/
 │       ├── AuthPage.tsx
-│       ├── Shell.tsx           # Layout, notifikasi dan panduan
+│       ├── Shell.tsx           # Layout dan popup notifikasi
+?       ??? Guide.tsx           # Panduan terpisah klien/analis
 │       ├── ClaimList.tsx
 │       ├── ClaimForm.tsx       # Form dan draf
 │       ├── ClaimDetail.tsx
@@ -321,3 +322,9 @@ Scaffold komponen lama dan salinan PHP `_gen` bukan bagian runtime frontend saat
 | Axe lulus tetapi teknologi bantu bermasalah | Tambahkan reproduksi semantik/fokus; axe bukan bukti pengalaman seluruh screen reader |
 
 Untuk perubahan UI: gunakan komponen/helper bersama, tambahkan ID/EN, pertahankan validasi API, kelola loading/error/empty, periksa keyboard dan mobile. Sinkronkan tipe/resource ketika kontrak API berubah, lalu jalankan tes yang relevan. Perubahan skema/izin ditangani di backend bersama tes negatifnya.
+
+### Pembaruan portal 28 November 2026
+
+Form baru mengisi tanggal lahir dari profil dan menyediakan saran layanan/penyakit dengan input bebas. Detail klaim menampilkan gambar melalui elemen img dan PDF melalui iframe dari Blob API terautentikasi; URL dibersihkan setelah preview ditutup. Persetujuan parsial memakai MoneyInput dan mengirim desimal tanpa pemisah ribuan. Profil menampilkan ID Client/Analyst/User readonly sesuai peran, tanpa input BPJS. Admin dapat mengundang klien/analis dan tidak memiliki menu panduan. Guide.tsx berisi panduan peran terpisah.
+
+Popup memberi tahu notifikasi baru setelah pemuatan awal, dikelompokkan per polling dan tidak diulang untuk ID yang sama selama sesi Shell. Popup merupakan notifikasi dalam aplikasi, bukan push browser ketika aplikasi ditutup. Form login utama hanya meminta email/password; akun staf dengan 2FA aktif mendapat dialog verifikasi lanjutan.

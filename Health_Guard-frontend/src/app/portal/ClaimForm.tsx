@@ -90,6 +90,16 @@ export function ClaimForm() {
     service_date: id ? "" : today,
   }));
   const [step, setStep] = useState(1);
+  const patientEdited = useRef(false);
+  useEffect(() => {
+    if (id || params.get("draft") || patientEdited.current) return;
+    setData((old) => ({
+      ...old,
+      client_name: old.client_name || user?.name || "",
+      patient_date_of_birth:
+        old.patient_date_of_birth || user?.date_of_birth || "",
+    }));
+  }, [id, params, user?.name, user?.date_of_birth]);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
@@ -142,6 +152,8 @@ export function ClaimForm() {
     return () => window.removeEventListener("beforeunload", before);
   }, [dirty]);
   function change(key: keyof ClaimInput, value: string) {
+    if (key === "patient_date_of_birth" || key === "client_name")
+      patientEdited.current = true;
     setData((old) => ({ ...old, [key]: value }));
     setDirty(true);
   }
@@ -391,6 +403,7 @@ export function ClaimForm() {
               <Field label={t("Penyakit", "Disease")}>
                 <input
                   required
+                  list="diseases"
                   maxLength={255}
                   value={data.disease_name}
                   name="disease_name"
@@ -399,10 +412,24 @@ export function ClaimForm() {
                   onChange={(e) => change("disease_name", e.target.value)}
                 />
                 <span id="disease_name-error">{fieldErrors.disease_name}</span>
+                <datalist id="diseases">
+                  {[
+                    "Influenza",
+                    "Demam berdarah",
+                    "Demam tifoid",
+                    "Hipertensi",
+                    "Diabetes melitus",
+                    "Gastritis",
+                    "ISPA",
+                    "Asma",
+                  ].map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
                 <small id="disease_name-hint">
                   {t(
-                    "Nama penyakit atau diagnosis yang tercantum pada dokumen.",
-                    "The disease or diagnosis stated in the documents.",
+                    "Pilih saran atau ketik manual sesuai diagnosis pada dokumen Anda.",
+                    "Choose a suggestion or type the diagnosis from your documents.",
                   )}
                 </small>
               </Field>
@@ -420,13 +447,24 @@ export function ClaimForm() {
                 <span id="type-error">{fieldErrors.type}</span>
                 <small id="type-hint">
                   {t(
-                    "Kategori layanan lama tetap disimpan terpisah dari penyakit.",
-                    "The legacy service category is kept separate from the disease.",
+                    "Pilih saran atau ketik jenis layanan lain sesuai dokumen Anda.",
+                    "Choose a suggestion or type another service from your documents.",
                   )}
                 </small>
                 <datalist id="categories">
-                  {catalog.data?.categories.map((p) => (
-                    <option key={p.id} value={p.name} />
+                  {[
+                    ...new Set([
+                      ...(catalog.data?.categories.map((p) => p.name) || []),
+                      "Rawat jalan",
+                      "Rawat inap",
+                      "Gawat darurat",
+                      "Pemeriksaan laboratorium",
+                      "Pemeriksaan radiologi",
+                      "Perawatan gigi",
+                      "Fisioterapi",
+                    ]),
+                  ].map((name) => (
+                    <option key={name} value={name} />
                   ))}
                 </datalist>
               </Field>

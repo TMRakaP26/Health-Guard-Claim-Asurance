@@ -42,7 +42,7 @@ async function login(page: Page, role: string) {
   );
   await activate(
     page,
-    page.getByRole("button", { name: "Selamat datang kembali" }),
+    page.getByRole("button", { name: "Masuk", exact: true }),
   );
 }
 
@@ -126,16 +126,13 @@ test("keyboard client submission and analyst decision with native dialog focus",
   await expectNoPageOverflow(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   const documentButton = page.getByRole("button", {
-    name: "keyboard.png",
+    name: "Pratinjau \u00b7 keyboard.png",
     exact: true,
   });
   await activate(page, documentButton);
   const preview = page.getByRole("dialog", { name: "keyboard.png" });
   await expect(preview).toBeVisible();
-  await expect(preview.locator("iframe")).toHaveAttribute(
-    "title",
-    "keyboard.png",
-  );
+  await expect(preview.locator("img")).toHaveAttribute("alt", "keyboard.png");
   await page.keyboard.press("Escape");
   await expect(preview).toHaveCount(0);
   await expect(documentButton).toBeFocused();
