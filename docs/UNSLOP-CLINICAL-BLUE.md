@@ -23,17 +23,29 @@ Pengguna menyetujui arah baru: putih, biru navy, tabel tegas, dan tampilan layan
 
 ## Urutan implementasi
 
-- [ ] 1. Spasi: grid 4 px, kontrol 44 px, padding panel 24 px, navigasi desktop 36 px.
-- [ ] 2. Warna: token permukaan netral, teks navy, satu aksen biru, status semantik.
-- [ ] 3. Ikon: hapus bendera dekoratif, pertahankan tanda medis sederhana.
-- [ ] 4. Copy: konteks login dan tindakan jelas, label tanpa uppercase dekoratif.
-- [ ] 5. Tipografi: satu keluarga sistem, bobot 400–600, angka tabular.
-- [ ] 6. Layout: sidebar 256 px, konten fluid, mobile sesuai urutan baca.
-- [ ] 7. Detail: navigasi aktif, tabel/nominal/status, focus ring, radius konsisten.
-- [ ] 8. Visual: ilustrasi kesehatan yang sudah ada ditampilkan tanpa overlay; data aplikasi menjadi fokus portal.
-- [ ] 9. Motion: transisi warna singkat, reduced-motion, tanpa animasi dekoratif.
+- [x] 1. Spasi: grid 4 px, kontrol 44 px, padding panel 24 px, navigasi desktop 36 px.
+- [x] 2. Warna: token permukaan netral, teks navy, satu aksen biru, status semantik.
+- [x] 3. Ikon: hapus bendera dekoratif, pertahankan tanda medis sederhana.
+- [x] 4. Copy: konteks login dan tindakan jelas, label tanpa uppercase dekoratif.
+- [x] 5. Tipografi: satu keluarga sistem, bobot 400–600, angka tabular.
+- [x] 6. Layout: sidebar 256 px, konten fluid, mobile sesuai urutan baca.
+- [x] 7. Detail: navigasi aktif, tabel/nominal/status, focus ring, radius konsisten.
+- [x] 8. Visual: ilustrasi kesehatan yang sudah ada ditampilkan tanpa overlay; data aplikasi menjadi fokus portal.
+- [x] 9. Motion: transisi warna singkat, reduced-motion, tanpa animasi dekoratif.
 - [ ] Verifikasi: typecheck, lint, tes komponen, build, browser/axe dan screenshot desktop/mobile.
 
 ## Kredit
 
 Metode audit dan sembilan pass mengikuti **unslop**, dibuat oleh Damir Sokolovsky ([@heydamir](https://x.com/heydamir)), [repository sumber](https://github.com/heydamir/unslop), berlisensi [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Implementasi memakai komponen React HealthGuard; tidak ada gambar baru yang dihasilkan atau prompt gambar baru.
+
+## Catatan implementasi
+
+Spasi memakai langkah 4 px; tombol dan input minimum 44 px. Sidebar desktop selebar 256 px dengan baris navigasi 36 px, sedangkan menu ponsel memakai minimum 44 px. Panel memakai padding 24 px di desktop dan 16 px di ponsel.
+
+Warna utama adalah putih, teks navy #142c49, dan aksen biru #215fbd. Warna hijau/merah/amber hanya menjelaskan status. Emoji bendera diganti label ID/EN; tanda medis sederhana mendampingi nama HealthGuard.
+
+Judul login menjadi konteks pengajuan klaim, dengan tombol Masuk/Sign in. Tipografi memakai Segoe UI/Arial dengan bobot 400, 500, dan 600. Kolom nominal rata kanan dan menggunakan angka tabular.
+
+Layout portal tetap fluid dan tabel dapat digulir pada layar kecil. Navigasi aktif mengenali query scope antrean analis secara terpisah. Tahapan formulir dan histori memakai garis proses yang konsisten, dengan focus ring untuk keyboard.
+
+Ilustrasi kesehatan bawaan digunakan kembali tanpa overlay hijau. Tidak ada gambar atau prompt baru. Transisi hanya pada warna, latar, dan border selama 140 ms; preferensi reduced-motion dihormati.
