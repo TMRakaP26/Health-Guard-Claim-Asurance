@@ -287,9 +287,7 @@ it("removes the login 2FA field and challenges only after credentials are checke
     screen.getByLabelText("Password", { exact: true }),
     "test-password",
   );
-  await userEvent.click(
-    screen.getByRole("button", { name: /^Masuk$/ }),
-  );
+  await userEvent.click(screen.getByRole("button", { name: /^Masuk$/ }));
   await userEvent.type(
     await screen.findByLabelText("Kode verifikasi"),
     "123456",

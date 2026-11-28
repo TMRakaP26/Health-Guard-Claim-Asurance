@@ -128,3 +128,18 @@ it("refreshes both the list and unread badge after marking all read", async () =
     await screen.findByRole("link", { name: "Notifikasi 0" }),
   ).toBeInTheDocument();
 });
+
+it.each(["/claims", "/claims?scope=unassigned", "/claims?scope=assigned"])(
+  "marks only the matching analyst queue active: %s",
+  async (path) => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...vi.mocked(useAuth).getMockImplementation()!(),
+      user: { id: 2, name: "Analyst", role: "analyst" } as User,
+    });
+    mount(path);
+    await screen.findByText("Protected claims");
+    const selected = screen.getAllByRole("link", { current: "page" });
+    expect(selected).toHaveLength(1);
+    expect(selected[0]).toHaveAttribute("href", path);
+  },
+);

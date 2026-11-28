@@ -44,9 +44,7 @@ test("admin invites client and role-specific profiles and guides work", async ({
     await client
       .getByLabel("Password", { exact: true })
       .fill("Invited-only-password-2026");
-    await client
-      .getByRole("button", { name: "Masuk", exact: true })
-      .click();
+    await client.getByRole("button", { name: "Masuk", exact: true }).click();
     await expect(client).toHaveURL(/\/claims$/);
     await client.goto("/profile");
     await client

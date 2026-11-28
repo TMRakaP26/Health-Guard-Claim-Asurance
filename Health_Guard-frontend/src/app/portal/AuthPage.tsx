@@ -51,7 +51,12 @@ export function AuthPage() {
   return (
     <main className="auth-layout">
       <aside className="auth-art">
-        <div className="brand"><span className="brand-mark" aria-hidden="true">+</span>HealthGuard</div>
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            +
+          </span>
+          HealthGuard
+        </div>
         <h1>{t("Pengajuan klaim kesehatan", "Health claim submissions")}</h1>
         <p>
           {t(
