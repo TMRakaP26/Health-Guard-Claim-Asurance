@@ -982,7 +982,6 @@ time,
 .auth-section .hint {
   margin: 0;
 }
-.auth-section > .auth-field-row:last-child > .field,
 .auth-section > .field:last-child {
   margin-bottom: 0;
 }
@@ -993,6 +992,14 @@ time,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 1rem;
+  row-gap: 1rem;
+  margin-bottom: 1rem;
+}
+.auth-field-row > .field {
+  margin-bottom: 0;
+}
+.auth-field-row:last-child {
+  margin-bottom: 0;
 }
 @media (max-width: 600px) {
   .auth-field-row {
