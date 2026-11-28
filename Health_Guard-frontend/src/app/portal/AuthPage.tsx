@@ -21,6 +21,7 @@ export function AuthPage() {
   const [challenge, setChallenge] = useState<Record<string, string> | null>(
     null,
   );
+  const today = new Date().toLocaleDateString("en-CA");
   const verification = useAction();
   const isRegister = path === "/register";
   const reset = path === "/reset-password";
