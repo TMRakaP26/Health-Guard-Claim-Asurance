@@ -86,7 +86,13 @@ export function ClaimDetail() {
     payment.reload();
   }
   function documents(items: Document[]) {
-    return items.map((document) => <RemoteDocumentPreview key={id + ":" + document.id} claimId={id!} document={document} />);
+    return items.map((document) => (
+      <RemoteDocumentPreview
+        key={id + ":" + document.id}
+        claimId={id!}
+        document={document}
+      />
+    ));
   }
   return (
     <>
@@ -253,11 +259,20 @@ export function ClaimDetail() {
                       onChange={(e) => {
                         const selected = e.target.files?.[0];
                         setFile(undefined);
-                        if (selected) void action.run(async () => { validateFile(selected); setFile(selected); });
+                        if (selected)
+                          void action.run(async () => {
+                            validateFile(selected);
+                            setFile(selected);
+                          });
                       }}
                     />
                   </Field>
-                  {file && <LocalDocumentPreview key={file.name + file.lastModified} file={file} />}
+                  {file && (
+                    <LocalDocumentPreview
+                      key={file.name + file.lastModified}
+                      file={file}
+                    />
+                  )}
                   {user?.role === "client" && (
                     <Field
                       label={t("Untuk permintaan", "For document request")}
@@ -685,7 +700,6 @@ export function ClaimDetail() {
           </section>
         </>
       )}
-
     </>
   );
 }

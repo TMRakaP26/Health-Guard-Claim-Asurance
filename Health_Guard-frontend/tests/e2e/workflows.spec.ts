@@ -24,7 +24,7 @@ test("client submits, analyst requests information, client resubmits, analyst ap
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await page.getByLabel("Rumah sakit", { exact: true }).fill("E2E Hospital");
   await page.getByLabel("Penyakit").fill("Flu");
-  await page.getByLabel("Jenis layanan").fill("Outpatient");
+  await page.getByLabel("Jenis layanan").selectOption("Outpatient");
   await page.getByLabel("Nominal klaim (IDR)").fill("1000.50");
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await page.getByLabel("Pilih dokumen pendukung").setInputFiles({
@@ -40,10 +40,7 @@ test("client submits, analyst requests information, client resubmits, analyst ap
   await page.reload();
   await expect(page.getByRole("heading", { name: /CLM-/ })).toBeVisible();
   await expect(
-    page.getByRole("button", {
-      name: "Pratinjau \u00b7 receipt.pdf",
-      exact: true,
-    }),
+    page.getByTitle("Pratinjau receipt.pdf", { exact: true }),
   ).toBeVisible();
   const context = await browser.newContext();
   const analyst = await context.newPage();

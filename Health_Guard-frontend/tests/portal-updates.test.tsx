@@ -163,7 +163,9 @@ it("restricts services to a dropdown and filters editable disease suggestions", 
   const disease = screen.getByRole("combobox", { name: "Penyakit" });
   await userEvent.type(disease, "demam");
   expect(screen.getAllByRole("option", { name: /Demam/ })).toHaveLength(2);
-  expect(screen.queryByRole("option", { name: "Asma" })).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("option", { name: "Asma" }),
+  ).not.toBeInTheDocument();
   await userEvent.keyboard("{ArrowDown}{Enter}");
   expect(disease).toHaveValue("Demam berdarah");
   await userEvent.clear(disease);
@@ -224,8 +226,17 @@ it.each(["image/png", "application/pdf"])(
         ? { data: new Blob(["document"], { type: mime }) }
         : fallback(...args),
     );
-    const { container, unmount } = mount(<ClaimDetail />, "/claims/CLM-2026-001");
-    await waitFor(() => expect(container.querySelector(mime === "application/pdf" ? "iframe" : ".document-preview-image")).toBeInTheDocument());
+    const { container, unmount } = mount(
+      <ClaimDetail />,
+      "/claims/CLM-2026-001",
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelector(
+          mime === "application/pdf" ? "iframe" : ".document-preview-image",
+        ),
+      ).toBeInTheDocument(),
+    );
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith(
       "/claims/CLM-2026-001/documents/1/download",

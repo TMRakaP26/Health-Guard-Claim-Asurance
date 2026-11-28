@@ -176,7 +176,10 @@ async function prepareClaim(files: File[] = []) {
   await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
   await userEvent.type(screen.getByLabelText("Rumah sakit"), "Hospital");
   await userEvent.type(screen.getByLabelText("Penyakit"), "Flu");
-  await userEvent.selectOptions(screen.getByLabelText("Jenis layanan"), "Rawat jalan");
+  await userEvent.selectOptions(
+    screen.getByLabelText("Jenis layanan"),
+    "Rawat jalan",
+  );
   await userEvent.type(screen.getByLabelText("Nominal klaim (IDR)"), "500");
   await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
   if (files.length)

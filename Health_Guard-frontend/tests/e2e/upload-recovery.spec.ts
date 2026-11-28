@@ -18,7 +18,7 @@ test("failed upload can be retried without duplicate claims or confirmed documen
     .getByLabel("Rumah sakit", { exact: true })
     .fill("Recovery hospital");
   await page.getByLabel("Penyakit").fill("Flu");
-  await page.getByLabel("Jenis layanan").fill("Outpatient");
+  await page.getByLabel("Jenis layanan").selectOption("Outpatient");
   await page.getByLabel("Nominal klaim (IDR)").fill("100.50");
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await page.getByLabel("Pilih dokumen pendukung").setInputFiles(
@@ -99,22 +99,13 @@ test("failed upload can be retried without duplicate claims or confirmed documen
 
   await page.reload();
   await expect(
-    page.getByRole("button", {
-      name: "Pratinjau \u00b7 confirmed.pdf",
-      exact: true,
-    }),
+    page.getByTitle("Pratinjau confirmed.pdf", { exact: true }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole("button", {
-      name: "Pratinjau \u00b7 retry.pdf",
-      exact: true,
-    }),
+    page.getByTitle("Pratinjau retry.pdf", { exact: true }),
   ).toHaveCount(1);
   await expect(
-    page.getByRole("button", {
-      name: "Pratinjau \u00b7 remove.pdf",
-      exact: true,
-    }),
+    page.getByTitle("Pratinjau remove.pdf", { exact: true }),
   ).toHaveCount(0);
   await expect(page.getByText("submitted", { exact: true })).toHaveCount(1);
   await expect(

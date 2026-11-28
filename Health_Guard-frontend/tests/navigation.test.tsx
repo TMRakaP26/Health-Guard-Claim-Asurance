@@ -147,12 +147,20 @@ it.each(["/claims", "/claims?scope=unassigned", "/claims?scope=assigned"])(
 it("marks all notifications read automatically on entry and clears the badge", async () => {
   let read = false;
   const fallback = vi.mocked(api.get).getMockImplementation()!;
-  vi.mocked(api.post).mockImplementation(async (url) => { if (url === "/notifications/read-all") read = true; return { data: {} }; });
+  vi.mocked(api.post).mockImplementation(async (url) => {
+    if (url === "/notifications/read-all") read = true;
+    return { data: {} };
+  });
   vi.mocked(api.get).mockImplementation(async (...args) => {
-    if (args[0] === "/notifications/unread-count") return { data: { count: read ? 0 : 1 } };
+    if (args[0] === "/notifications/unread-count")
+      return { data: { count: read ? 0 : 1 } };
     return fallback(...args);
   });
   mount("/notifications");
-  await waitFor(() => expect(api.post).toHaveBeenCalledWith("/notifications/read-all"));
-  expect(await screen.findByRole("link", { name: "Notifikasi 0" })).toBeInTheDocument();
+  await waitFor(() =>
+    expect(api.post).toHaveBeenCalledWith("/notifications/read-all"),
+  );
+  expect(
+    await screen.findByRole("link", { name: "Notifikasi 0" }),
+  ).toBeInTheDocument();
 });

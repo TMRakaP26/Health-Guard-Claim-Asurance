@@ -39,7 +39,7 @@ test("registration, document, rejection, resubmission, partial approval and priv
   await expect(page.getByLabel(/^Rumah sakit/)).toBeFocused();
   await page.getByLabel(/^Rumah sakit/).fill("Matrix hospital");
   await page.getByLabel(/^Penyakit/).fill("Flu");
-  await page.getByLabel(/^Jenis layanan/).fill("Outpatient");
+  await page.getByLabel(/^Jenis layanan/).selectOption("Outpatient");
   await page.getByLabel(/^Nominal klaim/).fill("0");
   await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await expect(page.getByLabel(/^Nominal klaim/)).toBeFocused();
@@ -58,10 +58,7 @@ test("registration, document, rejection, resubmission, partial approval and priv
   const id = url.split("/").at(-1)!;
   await expect(page.getByText("submitted", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", {
-      name: "Pratinjau \u00b7 matrix.pdf",
-      exact: true,
-    }),
+    page.getByTitle("Pratinjau matrix.pdf", { exact: true }),
   ).toBeVisible();
 
   const context = await browser.newContext();

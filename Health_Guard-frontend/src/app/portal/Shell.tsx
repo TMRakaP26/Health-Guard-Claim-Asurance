@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { ThemeToggle } from "./theme";
 import { toast } from "sonner";
 import { Dialog } from "./Dialog";
@@ -29,7 +35,10 @@ export function Shell() {
     let reconnect: ReturnType<typeof setTimeout> | undefined;
     const controller = new AbortController();
     async function poll() {
-      if (polling) { refreshPending = true; return; }
+      if (polling) {
+        refreshPending = true;
+        return;
+      }
       polling = true;
       try {
         const r = await api.get<{ count: number }>(
@@ -85,7 +94,10 @@ export function Shell() {
         /* The notifications page exposes retry and errors. */
       } finally {
         polling = false;
-        if (refreshPending && active) { refreshPending = false; void poll(); }
+        if (refreshPending && active) {
+          refreshPending = false;
+          void poll();
+        }
       }
     }
     void poll();
@@ -286,17 +298,19 @@ export function Notifications() {
       await api.post("/notifications/read-all");
       window.dispatchEvent(new Event("healthguard:notifications-changed"));
       reload();
-    } catch (error) { setReadError(message(error)); }
-    finally { setMarking(false); }
+    } catch (error) {
+      setReadError(message(error));
+    } finally {
+      setMarking(false);
+    }
   }, [reload]);
-  useEffect(() => { if (user?.id) void markAllRead(); }, [user?.id, markAllRead]);
+  useEffect(() => {
+    if (user?.id) void markAllRead();
+  }, [user?.id, markAllRead]);
   return (
     <>
       <h1>{t("Notifikasi", "Notifications")}</h1>
-      <button
-        disabled={marking}
-        onClick={() => void markAllRead()}
-      >
+      <button disabled={marking} onClick={() => void markAllRead()}>
         {t("Tandai semua dibaca", "Mark all read")}
       </button>
       <Feedback {...query} retry={query.reload} />

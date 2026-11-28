@@ -75,17 +75,17 @@ export function AuthPage() {
       </aside>
       <section className="auth-card">
         <div className="auth-toolbar">
-        <ThemeToggle />
-        <label className="language">
-          {t("Bahasa", "Language")}{" "}
-          <select
-            value={locale}
-            onChange={(e) => setLocale(e.target.value as "id" | "en")}
-          >
-            <option value="id">Indonesia</option>
-            <option value="en">English</option>
-          </select>
-        </label>
+          <ThemeToggle />
+          <label className="language">
+            {t("Bahasa", "Language")}{" "}
+            <select
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as "id" | "en")}
+            >
+              <option value="id">Indonesia</option>
+              <option value="en">English</option>
+            </select>
+          </label>
         </div>
         <h1>{title}</h1>
         <Feedback error={action.error} />

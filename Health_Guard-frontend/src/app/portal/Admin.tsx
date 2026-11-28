@@ -43,8 +43,22 @@ export function Admin() {
       <Feedback error={action.error} />
       <section className="panel">
         <h2>{t("Pengguna & beban kerja", "Users & workload")}</h2>
-        <div className="actions"><button className="primary" onClick={() => setAccount("new")}>{t("Tambah akun", "Create account")}</button></div>
-        {account && <AccountEditor key={account === "new" ? "new" : account.id} account={account === "new" ? undefined : account} onCancel={() => setAccount(null)} onSaved={() => { setAccount(null); users.reload(); }} />}
+        <div className="actions">
+          <button className="primary" onClick={() => setAccount("new")}>
+            {t("Tambah akun", "Create account")}
+          </button>
+        </div>
+        {account && (
+          <AccountEditor
+            key={account === "new" ? "new" : account.id}
+            account={account === "new" ? undefined : account}
+            onCancel={() => setAccount(null)}
+            onSaved={() => {
+              setAccount(null);
+              users.reload();
+            }}
+          />
+        )}
         <Field label={t("Cari nama / email", "Search name / email")}>
           <input
             type="search"
@@ -93,27 +107,80 @@ export function Admin() {
                         ? t("Nonaktifkan", "Deactivate")
                         : t("Aktifkan", "Activate")}
                     </button>
-                    {u.role !== "admin" && <>
-                      <button aria-label={t("Edit akun ", "Edit account ") + u.name} disabled={action.busy} onClick={() => setAccount(u)}>{t("Edit", "Edit")}</button>
-                      <button aria-label={t("Hapus akun ", "Delete account ") + u.name} disabled={action.busy} onClick={() => setDeleteAccount(u)}>{t("Hapus", "Delete")}</button>
-                    </>}
+                    {u.role !== "admin" && (
+                      <>
+                        <button
+                          aria-label={t("Edit akun ", "Edit account ") + u.name}
+                          disabled={action.busy}
+                          onClick={() => setAccount(u)}
+                        >
+                          {t("Edit", "Edit")}
+                        </button>
+                        <button
+                          aria-label={
+                            t("Hapus akun ", "Delete account ") + u.name
+                          }
+                          disabled={action.busy}
+                          onClick={() => setDeleteAccount(u)}
+                        >
+                          {t("Hapus", "Delete")}
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {deleteAccount && <Dialog label={t("Hapus akun", "Delete account")} onClose={() => { if (!action.busy) setDeleteAccount(null); }}><section className="panel">
-          <h2>{t("Hapus akun", "Delete account")}</h2>
-          <p>{deleteAccount.name} · {deleteAccount.email}</p>
-          <p>{t("Akun akan dihapus dan sesi login dicabut. Akun dengan riwayat klaim atau penugasan harus dinonaktifkan atau diproses melalui permintaan penghapusan.", "The account will be deleted and its sessions revoked. Accounts with claims or assignments must be deactivated or handled through a deletion request.")}</p>
-          <Feedback error={action.error} />
-          <div className="actions"><button autoFocus disabled={action.busy} onClick={() => setDeleteAccount(null)}>{t("Batal", "Cancel")}</button><button disabled={action.busy} onClick={() => void action.run(async () => {
-            await api.delete("/admin/users/" + deleteAccount.id, { data: { confirm: true } });
-            if (account !== "new" && account?.id === deleteAccount.id) setAccount(null);
-            setDeleteAccount(null); users.reload(); toast.success(t("Akun dihapus", "Account deleted"));
-          })}>{t("Konfirmasi hapus", "Confirm deletion")}</button></div>
-        </section></Dialog>}
+        {deleteAccount && (
+          <Dialog
+            label={t("Hapus akun", "Delete account")}
+            onClose={() => {
+              if (!action.busy) setDeleteAccount(null);
+            }}
+          >
+            <section className="panel">
+              <h2>{t("Hapus akun", "Delete account")}</h2>
+              <p>
+                {deleteAccount.name} · {deleteAccount.email}
+              </p>
+              <p>
+                {t(
+                  "Akun akan dihapus dan sesi login dicabut. Akun dengan riwayat klaim atau penugasan harus dinonaktifkan atau diproses melalui permintaan penghapusan.",
+                  "The account will be deleted and its sessions revoked. Accounts with claims or assignments must be deactivated or handled through a deletion request.",
+                )}
+              </p>
+              <Feedback error={action.error} />
+              <div className="actions">
+                <button
+                  autoFocus
+                  disabled={action.busy}
+                  onClick={() => setDeleteAccount(null)}
+                >
+                  {t("Batal", "Cancel")}
+                </button>
+                <button
+                  disabled={action.busy}
+                  onClick={() =>
+                    void action.run(async () => {
+                      await api.delete("/admin/users/" + deleteAccount.id, {
+                        data: { confirm: true },
+                      });
+                      if (account !== "new" && account?.id === deleteAccount.id)
+                        setAccount(null);
+                      setDeleteAccount(null);
+                      users.reload();
+                      toast.success(t("Akun dihapus", "Account deleted"));
+                    })
+                  }
+                >
+                  {t("Konfirmasi hapus", "Confirm deletion")}
+                </button>
+              </div>
+            </section>
+          </Dialog>
+        )}
         {users.data && (
           <Pager
             label={t("Halaman pengguna", "User pages")}
