@@ -88,7 +88,7 @@ the labels were corrected in ID/EN. The expanded seven-test suite is being verif
 | Manual client/analyst QA | Not executed | Run core scenarios above on disposable data |
 | Keyboard-only happy paths | Not executed | Complete both roles without pointer input |
 | NVDA/VoiceOver | Not executed | Record reader/version, browser, route and announcements |
-| Remote CI | Not rechecked | Local results do not establish the status of the latest remote commit |
+| Remote CI | Passed (26 Nov 2026) | Run `45842080346` on `c3a2482`: backend (sqlite), backend (mysql), frontend, e2e and docker all success. Every earlier run in this repository had failed, always in the e2e job at the document-button Tab step |
 
 The 19–20 November PR/CI execution history is preserved in [IMPLEMENTATION.md](IMPLEMENTATION.md).
 The earlier five-test run used revision `3e85bab617625fc1cd521e71e604f87764e4f39b`.
@@ -110,6 +110,97 @@ and verify the summary, inline error and focus. Automated checks cover removal, 
 focus, and selective retry; upload-recovery.spec.ts adds the browser/API regression. The manual
 flow remains outstanding.
 
+## Execution record — 26 November 2026 (interactive browser session)
+
+Environment: Windows desktop, packaged Chromium through the local browser panel (no screen
+reader installed), live deployment `http://20.212.0.113` at revision `70ac58d`, Indonesian UI
+with an English pass, accounts `test.analyst@example.test` / `test.client@example.test`,
+disposable claims `CLM-2026-008` and `CLM-2026-009`. Input was real key presses and typing in a
+browser, not Playwright scripts; this is closer to manual use but still not a human/AT session.
+
+| Check | Result | Observation |
+|---|---|---|
+| Keyboard login | Passed | Email and password typed, `Enter` in the password field submitted and redirected to the requested page |
+| ID/EN toggle | Passed | Labels, headings, filters and nav switched; `lang` attribute followed; typed client form values survived the switch |
+| Analyst decision reachable and changeable by keyboard | Passed | Select focused by keyboard, `ArrowDown` moved `Approved` → `Partially Approved`; the conditional `Nominal disetujui` field appeared with `max` equal to the claim amount |
+| Decision confirmation dialog | Passed | Native `<dialog>` opened by `Enter` on the trigger, accessible name `Konfirmasi keputusan`, summary showed claim → status, notes and `Rp 500.000`, initial focus on the non-destructive `Kembali` |
+| Dialog focus trap | Passed | Four `Tab` presses stayed between the two dialog buttons; matches `keyboard.spec.ts`, which asserts eight Tab/Shift+Tab presses |
+| Escape closes and restores focus | Passed | Dialog closed, no decision written, focus returned to `Tinjau keputusan` |
+| Visible focus indicator | Passed | Focused trigger computed `outline: solid 2.4px` |
+| Clipping at 360/390/768/1440 px | Passed | No page-level horizontal overflow at any width (document width below viewport); no clipped leaf elements; the claims table scrolls inside its own container (302 of 681 px visible at 390) |
+| Decision persistence | Passed | `Enter` on the focused `Konfirmasi & simpan` wrote the decision: badge became `Approved`, `approved_amount` = claim amount, a new `status_changed` history event appeared, and the list reflected it |
+| Screen reader announcements (BL-12) | Not executed | No NVDA/VoiceOver available; cannot be inferred from axe or DOM inspection |
+| Browser zoom 200%, native file picker, OS reduced motion | Not executed | Viewport resizing is not zoom, and scripted uploads are not the native picker |
+
+**Observations that are not failures.** The analyst decision form defaults to `Approved`, so a
+stray `Enter` in that form opens an approve confirmation; the dialog focuses `Kembali` first,
+which keeps the accidental confirm one deliberate key away. That is how `CLM-2026-009` became
+`Approved` during this session: the tab order after four presses landed on `Konfirmasi & simpan`
+and the next key activated it. The transition itself is legal (assigned analyst, `Pending` →
+`Approved`) and the stored result was consistent everywhere, so the session itself is not a
+failure record. The hazard it exposed was fixed the same day: the decision form now starts with
+no status selected (`Choose a decision` / `Pilih keputusan`) and the select is `required`, so an
+approval is always chosen deliberately (`1e77052`, with `keyboard.spec.ts` and
+`workflows.spec.ts` updated to select the status and a Vitest guard in `portal.test.tsx`).
+
+The 21 November conclusion still holds: TEST-05, UX-10 and BL-12 are released on the
+revised automated scope, and the manual rows below are reference material, not blockers.
+
+## Remote CI — 26 November 2026
+
+Every run in this repository up to `8c0f956` had failed, always in the `e2e` job, always at
+`keyboard.spec.ts` when the client claim page tried to Tab to the uploaded document button.
+The page snapshot from the artifact showed the button rendered and visible, so the control was
+not missing: focus never reached it on the runner. The same spec passed locally and on the VM
+every time, which points at a focus reset while the detail page kept re-rendering on the slower
+runner.
+
+`tabTo` now waits for network idle and retries the sweep before failing, and its error names the
+control that held focus instead of a null label. Run `45842080346` on `c3a2482` is green:
+`backend (sqlite)`, `backend (mysql)`, `frontend`, `e2e` and `docker` all succeeded. The helper
+still requires the control to be reached by `Tab`; the retry only tolerates a page that settles
+after the first sweep.
+
+## Volume, filters and export — 26 November 2026
+
+Live deployment at `c3a2482`, disposable data created through the API and checked through both
+the UI and the export endpoint. 30 claims exist; the test client owns 23 and sees only those,
+so role scoping held while the volume was raised past one page.
+
+| Check | Observation |
+|---|---|
+| Pagination | Page 1 shows 20 rows, page 2 shows 10, indicator reads `1 / 2` then `2 / 2`; the filtered-total statistic stays 30 on both pages |
+| Status filter | `status=Rejected` renders 4 rows with `Klaim sesuai filter 4`, `Rp 1.506.000` submitted, `Rp 0` approved, pagination `1 / 1`; the API reports the same 4 in `by_status` |
+| Search filter | `q=Volume` gives 21 rows in the list and 21 data rows in the export; `q=RS Volume 9` gives 1 in both |
+| Date filter | `date_from=date_to=2026-11-26` gives 30 in list and export; 25 Nov gives 0 in both; 27–30 Nov gives 0 in both; `date_from` after `date_to` returns 422 |
+| Export scope | Data rows by filter: all 30, `Rejected` 4, `Pending` 15, `Approved` 4, search 21. Adding `page=2` still exports all 30, so export covers the filtered set rather than the visible page |
+| Currency in export | Amount columns are numeric cells with `#,##0.00` (verified separately on the workbook downloaded from the app) |
+
+The filter keys are `q`, `status`, `date_from`, `date_to` and `sort`; a request using `from`/`to`
+is ignored rather than rejected, which is expected since those parameters are not part of the
+contract in `docs/API.md`. No product defect was found in this pass.
+
+## Two-factor authentication — 26 November 2026
+
+Driven against the deployment at `c3a2482` with a TOTP generator using the same algorithm as
+`TwoFactorService` on the analyst test account; the account was left with 2FA disabled.
+
+| Check | Observation |
+|---|---|
+| Setup | `POST /two-factor/setup` with the password returned a 32-character base32 secret and an `otpauth://totp/HealthGuard:…` URI; the response was `no-store` |
+| Confirm | The code from the current window returned 200 and eight recovery codes |
+| Login without a code | 422 `Enter a valid, unused authenticator or recovery code.` |
+| Login with a code | The next-window code authenticated and returned a token |
+| TOTP replay | Re-sending the same code failed 422 — the stored counter rejects reuse |
+| Recovery codes | The first code authenticated; reusing it failed 422; the second and fourth codes each authenticated |
+| Repeat setup | 409 while 2FA was already enabled |
+| Disable | `DELETE /two-factor` with password and a recovery code returned 200 with `reauthenticate: true` |
+| After disable | Password-only login works again and `two_factor_enabled` is `false` |
+| Login throttling | Bursts of failed logins returned 429 `Too Many Attempts.`, so a couple of attempts had to be spaced out |
+
+Account recovery by email (forgot/reset password) still depends on SMTP configuration and was
+not exercised.
+
 ## Manual execution worksheet
 
 Use disposable data and record the tested revision, date/time (Asia/Jakarta), tester, OS,
@@ -121,11 +212,11 @@ must not be treated as a pass. Do not put real patient information into screensh
 |---|---|---|
 | TEST-05 core 1–3 | Registration errors, persisted profile/photo, draft resume and leave/stay | Pending manual execution |
 | TEST-05 core 4–6 | Upload failure/retry, ownership, assignment conflict, messages, document requests and all decisions | Pending manual execution |
-| TEST-05 core 7–10 | More than 20 records, filtered export, admin/payment, account lifecycle/2FA, guarded deletion | Pending manual execution |
+| TEST-05 core 7–10 | More than 20 records, filtered export, admin/payment, account lifecycle/2FA, guarded deletion | Partially executed 26 Nov 2026: 30 records across two pages, status/search/date filters, pagination and filtered exports verified (volume record); admin payment observed earlier; TOTP setup, login, replay and recovery codes verified (2FA record); email/reset mail and guarded deletion still not executed |
 | TEST-05 state handling | Empty lists, throttled loading, offline error/retry, duplicate-action prevention, interrupted uploads and expired session | Pending manual execution |
-| UX-10 client | Keyboard login, drawer, four-step form (including Next/Back focus), native file picker, document viewer, history/pagination | Pending manual execution |
-| UX-10 analyst | Keyboard queue, assignment, notes/partial amount, decision dialog trap, Escape and return focus | Pending manual execution |
-| UX-10 visual | 360/390/768/1440 px; actual browser zoom 200%; focus indicator, clipping, independent table scroll, reduced motion | Pending manual execution |
+| UX-10 client | Keyboard login, drawer, four-step form (including Next/Back focus), native file picker, document viewer, history/pagination | Partially executed 26 Nov 2026: keyboard login and four-step edit/resubmit observed; drawer, native picker and pagination still automated-only |
+| UX-10 analyst | Keyboard queue, assignment, notes/partial amount, decision dialog trap, Escape and return focus | Partially executed 26 Nov 2026: decision select, conditional amount field, dialog trap, Escape, focus return and save all observed (see execution record). Queue/assignment still only automated |
+| UX-10 visual | 360/390/768/1440 px; actual browser zoom 200%; focus indicator, clipping, independent table scroll, reduced motion | Partially executed 26 Nov 2026: four widths, focus indicator and independent table scroll observed; real 200% browser zoom and OS reduced motion not executed |
 | BL-12 form | Reader announces labels, current step heading, required/invalid fields and error summary in ID/EN | Pending NVDA/VoiceOver execution |
 | BL-12 async/dialogs | Reader announces loading, success/error, dialog name, restored focus and distinct conversation/history landmarks | Pending NVDA/VoiceOver execution |
 
