@@ -48,6 +48,10 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::post('/deletion-requests', [RetentionController::class, 'request']);
     Route::middleware('role:admin')->prefix('admin')->group(function () {
         Route::get('/users', [AdminController::class, 'users']);
+        Route::post('/users', [AdminController::class, 'saveUser']);
+        Route::get('/users/{id}', [AdminController::class, 'showUser']);
+        Route::put('/users/{id}', [AdminController::class, 'saveUser']);
+        Route::delete('/users/{id}', [AdminController::class, 'deleteUser']);
         Route::patch('/users/{id}/active', [AdminController::class, 'active']);
         Route::post('/invitations', [AdminController::class, 'invite']);
         Route::get('/catalog', [CatalogController::class, 'manage']);

@@ -9,9 +9,79 @@ use App\Services\MailService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
+    public function showUser(int $id)
+    {
+        return response()->json((new UserResource(User::findOrFail($id)))->resolve());
+    }
+
+    public function saveUser(Request $request, ?int $id = null)
+    {
+        $user = $id ? User::findOrFail($id) : new User;
+        abort_if($user->exists && $user->isAdmin(), 403, 'Administrator accounts cannot be edited here.');
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        }
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($id)],
+            'role' => 'required|in:client,analyst',
+            'password' => [$id ? 'nullable' : 'required', 'string', 'min:8', 'max:128', 'confirmed'],
+            'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string|max:1000',
+            'date_of_birth' => 'nullable|date_format:Y-m-d|before_or_equal:today',
+            'is_active' => 'required|boolean',
+        ]);
+        unset($data['password_confirmation']);
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+        $user = DB::transaction(function () use ($id, $data, $user) {
+            $user = $id ? User::whereKey($id)->lockForUpdate()->firstOrFail() : $user;
+            abort_if($user->isAdmin(), 403, 'Administrator accounts cannot be edited here.');
+            if ($id && $data['role'] !== $user->role) {
+                abort_if($user->claims()->exists() || $user->assignments()->exists(), 409,
+                    'Peran akun dengan riwayat klaim atau penugasan tidak dapat diubah.');
+            }
+            $revoke = $id && (isset($data['password']) || ! $data['is_active'] || $data['role'] !== $user->role || $data['email'] !== $user->email);
+            if ($id && $data['email'] !== $user->email) {
+                $user->email_verified_at = null;
+            }
+            $user->fill($data)->save();
+            if ($revoke) {
+                $user->tokens()->delete();
+            }
+
+            return $user->fresh();
+        }, 5);
+
+        return response()->json((new UserResource($user))->resolve(), $id ? 200 : 201);
+    }
+
+    public function deleteUser(Request $request, int $id)
+    {
+        $request->validate(['confirm' => 'required|accepted']);
+        DB::transaction(function () use ($id) {
+            $user = User::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_if($user->isAdmin(), 403, 'Administrator accounts cannot be deleted here.');
+            // Claim records follow the existing retention workflow, never cascade
+            // through a routine account-management action.
+            abort_if($user->claims()->exists() || $user->assignments()->exists(), 409,
+                'Akun memiliki riwayat klaim atau penugasan. Nonaktifkan akun, atau gunakan alur permintaan penghapusan sesuai kebijakan retensi.');
+            if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo) && ! Storage::disk('public')->delete($user->profile_photo)) {
+                throw new \RuntimeException('Photo deletion failed; account retained for retry.');
+            }
+            $user->tokens()->delete();
+            $user->delete();
+        }, 5);
+
+        return response()->noContent();
+    }
+
     public function users(Request $request)
     {
         $request->validate(['page' => 'sometimes|integer|min:1', 'q' => 'sometimes|nullable|string|max:255']);
