@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ThemeToggle } from "./theme";
 import { toast } from "sonner";
 import { Dialog } from "./Dialog";
 import { Link, Navigate, Outlet, useNavigate, useLocation } from "react-router";
 import { useAuth } from "../state/AuthContext";
 import { useLocale } from "./locale";
-import { Feedback, date, Pager, useAction, useQuery } from "./shared";
+import { Feedback, date, message, Pager, useAction, useQuery } from "./shared";
 import type { Notice, Page, Catalog } from "./types";
 import api from "../api/client";
 export function Shell() {
@@ -230,6 +231,7 @@ export function Shell() {
       )}
       <main id="main" className="main">
         <header className="topbar">
+          <ThemeToggle />
           <div
             className="locale-switch"
             role="group"
@@ -271,25 +273,33 @@ export function Notifications() {
   const action = useAction();
   const navigate = useNavigate();
   const { t } = useLocale();
+  const { user } = useAuth();
+  const [readError, setReadError] = useState("");
+  const [marking, setMarking] = useState(false);
+  const reload = query.reload;
+  const markAllRead = useCallback(async () => {
+    setMarking(true);
+    setReadError("");
+    try {
+      await api.post("/notifications/read-all");
+      window.dispatchEvent(new Event("healthguard:notifications-changed"));
+      reload();
+    } catch (error) { setReadError(message(error)); }
+    finally { setMarking(false); }
+  }, [reload]);
+  useEffect(() => { if (user?.id) void markAllRead(); }, [user?.id, markAllRead]);
   return (
     <>
       <h1>{t("Notifikasi", "Notifications")}</h1>
       <button
-        disabled={action.busy}
-        onClick={() =>
-          void action.run(async () => {
-            await api.post("/notifications/read-all");
-            window.dispatchEvent(
-              new Event("healthguard:notifications-changed"),
-            );
-            query.reload();
-          })
-        }
+        disabled={marking}
+        onClick={() => void markAllRead()}
       >
         {t("Tandai semua dibaca", "Mark all read")}
       </button>
       <Feedback {...query} retry={query.reload} />
       <Feedback error={action.error} />
+      <Feedback error={readError} retry={() => void markAllRead()} />
       {query.data?.data.map((n) => (
         <article className="panel" key={n.id}>
           <button

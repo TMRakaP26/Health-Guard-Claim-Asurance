@@ -2,6 +2,7 @@ import healthcareIllustration from "../../assets/login-healthcare.png";
 import { useState } from "react";
 import axios from "axios";
 import { Dialog } from "./Dialog";
+import { ThemeToggle } from "./theme";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import { useAuth } from "../state/AuthContext";
 import { useLocale } from "./locale";
@@ -73,6 +74,8 @@ export function AuthPage() {
         />
       </aside>
       <section className="auth-card">
+        <div className="auth-toolbar">
+        <ThemeToggle />
         <label className="language">
           {t("Bahasa", "Language")}{" "}
           <select
@@ -83,6 +86,7 @@ export function AuthPage() {
             <option value="en">English</option>
           </select>
         </label>
+        </div>
         <h1>{title}</h1>
         <Feedback error={action.error} />
         {done && (
