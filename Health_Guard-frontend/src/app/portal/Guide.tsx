@@ -18,8 +18,8 @@ export function Guide() {
         [
           "2. Periksa bukti dan data pasien",
           "2. Review evidence and patient details",
-          "Cocokkan nama dan tanggal lahir pasien, rumah sakit, tanggal layanan, jenis layanan, penyakit, dan nominal dengan dokumen. Klik Pratinjau untuk foto/PDF atau Unduh untuk menyimpan salinan. Baca aturan kategori serta histori klaim sebelum mengambil keputusan; pilihan penyakit bukan diagnosis otomatis.",
-          "Match the patient's name and birth date, hospital, service date, service type, disease and amount against the documents. Preview images/PDFs or download a copy. Read category rules and claim history before deciding; disease suggestions do not provide an automatic diagnosis.",
+          "Cocokkan nama dan tanggal lahir pasien, rumah sakit, tanggal layanan, jenis layanan, penyakit, dan nominal dengan dokumen. Foto/PDF langsung terlihat di halaman; gunakan Unduh untuk menyimpan salinan. Baca aturan kategori serta histori klaim sebelum mengambil keputusan; pilihan penyakit bukan diagnosis otomatis.",
+          "Match the patient's name and birth date, hospital, service date, service type, disease and amount against the documents. Images/PDFs appear inline; download a copy if needed. Read category rules and claim history before deciding; disease suggestions do not provide an automatic diagnosis.",
         ],
         [
           "3. Minta kelengkapan",
@@ -50,13 +50,13 @@ export function Guide() {
         [
           "2. Isi pengajuan dalam empat langkah",
           "2. Complete the four submission steps",
-          "Buka Ajukan klaim: periksa identitas pasien, isi data layanan dan nominal, pilih dokumen, lalu tinjau ringkasan. Jenis layanan dan penyakit dapat dipilih dari saran atau diketik manual sesuai dokumen. Masukkan nominal positif dalam rupiah. Simpan draf jika belum siap; draf tidak masuk antrean analis.",
-          "Open New claim: check patient details, enter service details and amount, select documents, then review the summary. Choose a service type and disease from suggestions or enter your own from the documents. Enter a positive rupiah amount. Save a draft if you are not ready; drafts do not enter the analyst queue.",
+          "Buka Ajukan klaim: periksa identitas pasien, isi data layanan dan nominal, pilih dokumen, lalu tinjau ringkasan. Jenis layanan wajib dipilih dari dropdown. Rumah sakit dan penyakit dapat diketik; dropdown saran menyesuaikan teks yang Anda masukkan. Masukkan nominal positif dalam rupiah. Simpan draf jika belum siap; draf tidak masuk antrean analis.",
+          "Open New claim: check patient details, enter service details and amount, select documents, then review the summary. Select a service type from the dropdown. Type a hospital or disease to filter suggestions, or keep your own text from the documents. Enter a positive rupiah amount. Save a draft if you are not ready; drafts do not enter the analyst queue.",
         ],
         [
           "3. Unggah dan periksa dokumen",
           "3. Upload and check documents",
-          "Gunakan PDF, JPG, JPEG atau PNG, maksimal 10 MB per berkas. Pastikan bukti terbaca dan sesuai klaim. Draf tidak menyimpan pilihan berkas; pilih ulang setelah membuka draf. Jika upload gagal, coba ulang pada klaim yang sama. Setelah reload, buka detail klaim untuk melanjutkan upload. Klik Pratinjau untuk foto/PDF; jika PDF tidak tampil, gunakan Unduh.",
+          "Gunakan PDF, JPG, JPEG atau PNG, maksimal 10 MB per berkas. Pastikan bukti terbaca dan sesuai klaim. Draf tidak menyimpan pilihan berkas; pilih ulang setelah membuka draf. Jika upload gagal, coba ulang pada klaim yang sama. Setelah reload, buka detail klaim untuk melanjutkan upload. Foto/PDF langsung terlihat setelah berkas dipilih dan pada detail klaim; jika PDF tidak tampil, gunakan Unduh.",
           "Use PDF, JPG, JPEG or PNG, up to 10 MB per file. Make sure evidence is readable and relevant. Drafts do not preserve selected files; select them again when reopening. If an upload fails, retry on the same claim. After reloading, continue uploading from claim details. Preview images/PDFs; download a PDF if it cannot display.",
         ],
         [
@@ -68,8 +68,8 @@ export function Guide() {
         [
           "5. Chat, notifikasi, dan pembayaran",
           "5. Chat, notifications and payment",
-          "Gunakan chat di detail klaim untuk berkomunikasi dengan analis. Jika ada permintaan dokumen, pilih permintaan yang sesuai saat upload. Popup memberitahu notifikasi baru saat aplikasi terbuka; seluruh pesan tersedia di halaman Notifikasi. Catatan paid/settled dicatat admin dan terpisah dari status klaim. Transfer uang dilakukan di luar aplikasi.",
-          "Use claim chat to communicate with your analyst. Select the matching document request when uploading requested evidence. Popups announce new notifications while the app is open; all notices remain on the Notifications page. Administrators record paid/settled separately from claim status. Money transfers happen outside the app.",
+          "Gunakan chat di detail klaim untuk berkomunikasi dengan analis. Jika ada permintaan dokumen, pilih permintaan yang sesuai saat upload. Popup memberitahu notifikasi baru saat aplikasi terbuka; seluruh pesan tersedia di halaman Notifikasi dan otomatis ditandai dibaca saat halaman dibuka. Catatan paid/settled dicatat admin dan terpisah dari status klaim. Transfer uang dilakukan di luar aplikasi.",
+          "Use claim chat to communicate with your analyst. Select the matching document request when uploading requested evidence. Popups announce new notifications while the app is open; all notices remain on the Notifications page and are marked read automatically when you open it. Administrators record paid/settled separately from claim status. Money transfers happen outside the app.",
         ],
       ];
   return (

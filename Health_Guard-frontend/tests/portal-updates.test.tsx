@@ -26,6 +26,7 @@ vi.mock("../src/app/api/client", () => ({
     post: vi.fn(),
     put: vi.fn(),
     patch: vi.fn(),
+    delete: vi.fn(),
     request: vi.fn(),
   },
 }));
@@ -152,27 +153,23 @@ it("preserves the original patient birth date when editing a claim", async () =>
   );
 });
 
-it("provides service and disease suggestions while accepting manual values", async () => {
-  const { container } = mount(<ClaimForm />);
+it("restricts services to a dropdown and filters editable disease suggestions", async () => {
+  mount(<ClaimForm />);
   await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
-  expect(
-    container.querySelectorAll("#categories option").length,
-  ).toBeGreaterThan(3);
-  expect(container.querySelectorAll("#diseases option").length).toBeGreaterThan(
-    3,
-  );
-  await userEvent.type(
-    screen.getByLabelText("Jenis layanan"),
-    "Layanan khusus",
-  );
-  await userEvent.type(
-    screen.getByLabelText("Penyakit"),
-    "Diagnosis pada dokumen",
-  );
-  expect(screen.getByLabelText("Jenis layanan")).toHaveValue("Layanan khusus");
-  expect(screen.getByLabelText("Penyakit")).toHaveValue(
-    "Diagnosis pada dokumen",
-  );
+  const service = screen.getByRole("combobox", { name: "Jenis layanan" });
+  expect(service.tagName).toBe("SELECT");
+  await userEvent.selectOptions(service, "Rawat jalan");
+  expect(service).toHaveValue("Rawat jalan");
+  const disease = screen.getByRole("combobox", { name: "Penyakit" });
+  await userEvent.type(disease, "demam");
+  expect(screen.getAllByRole("option", { name: /Demam/ })).toHaveLength(2);
+  expect(screen.queryByRole("option", { name: "Asma" })).not.toBeInTheDocument();
+  await userEvent.keyboard("{ArrowDown}{Enter}");
+  expect(disease).toHaveValue("Demam berdarah");
+  await userEvent.clear(disease);
+  await userEvent.type(disease, "Diagnosis pada dokumen");
+  expect(disease).toHaveValue("Diagnosis pada dokumen");
+  expect(screen.getByRole("status")).toHaveTextContent("Tidak ada saran");
 });
 
 it.each([
@@ -219,7 +216,7 @@ it("formats a partial amount and submits the unformatted decimal", async () => {
 });
 
 it.each(["image/png", "application/pdf"])(
-  "previews private %s and releases its URL on close",
+  "previews private %s inline without a dialog and releases its URL on unmount",
   async (mime) => {
     const fallback = vi.mocked(api.get).getMockImplementation()!;
     vi.mocked(api.get).mockImplementation(async (...args) =>
@@ -227,22 +224,19 @@ it.each(["image/png", "application/pdf"])(
         ? { data: new Blob(["document"], { type: mime }) }
         : fallback(...args),
     );
-    const { container } = mount(<ClaimDetail />, "/claims/CLM-2026-001");
-    await userEvent.click(
-      await screen.findByRole("button", { name: /Pratinjau/ }),
-    );
+    const { container, unmount } = mount(<ClaimDetail />, "/claims/CLM-2026-001");
+    await waitFor(() => expect(container.querySelector(mime === "application/pdf" ? "iframe" : ".document-preview-image")).toBeInTheDocument());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(api.get).toHaveBeenCalledWith(
       "/claims/CLM-2026-001/documents/1/download",
-      { responseType: "blob" },
+      expect.objectContaining({ responseType: "blob" }),
     );
     expect(
       container.querySelector(
         mime === "application/pdf" ? "iframe" : ".document-preview-image",
       ),
     ).toHaveAttribute("src", "blob:private-document");
-    await userEvent.click(
-      screen.getByRole("button", { name: "Tutup pratinjau" }),
-    );
+    unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:private-document");
   },
 );

@@ -4,7 +4,7 @@ import { useLocale } from "./locale";
 import { Feedback, message, saveBlob, useAction } from "./shared";
 import type { Document } from "./types";
 
-function supported(mime: string) {
+function supported(mime = "") {
   return ["application/pdf", "image/png", "image/jpeg"].includes(mime.split(";")[0]);
 }
 function PreviewContent({ url, mime, name }: { url: string; mime: string; name: string }) {

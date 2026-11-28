@@ -25,10 +25,11 @@ export function Shell() {
     if (!userId) return;
     let active = true;
     let polling = false;
+    let refreshPending = false;
     let reconnect: ReturnType<typeof setTimeout> | undefined;
     const controller = new AbortController();
     async function poll() {
-      if (polling) return;
+      if (polling) { refreshPending = true; return; }
       polling = true;
       try {
         const r = await api.get<{ count: number }>(
@@ -84,6 +85,7 @@ export function Shell() {
         /* The notifications page exposes retry and errors. */
       } finally {
         polling = false;
+        if (refreshPending && active) { refreshPending = false; void poll(); }
       }
     }
     void poll();
