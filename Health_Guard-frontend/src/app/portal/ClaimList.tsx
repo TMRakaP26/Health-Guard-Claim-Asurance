@@ -92,7 +92,7 @@ export function ClaimList() {
           </div>
         )}
       </header>
-      <section className="stats">
+      <section className="stats claim-stats">
         <article>
           <span>{t("Klaim sesuai filter", "Filtered claims")}</span>
           <strong>{query.data?.stats.total ?? "—"}</strong>
@@ -108,15 +108,14 @@ export function ClaimList() {
           </strong>
         </article>
       </section>
-      <section className="panel filters">
-        <Field
-          label={t(
-            "Cari klaim, pasien, rumah sakit, penyakit",
-            "Search claim, patient, hospital, disease",
-          )}
-        >
+      <section className="panel filters claim-filters">
+        <Field label={t("Cari klaim", "Search claims")}>
           <input
             type="search"
+            placeholder={t(
+              "ID, pasien, rumah sakit, penyakit",
+              "ID, patient, hospital, disease",
+            )}
             value={params.get("q") || ""}
             onChange={(e) => filter("q", e.target.value)}
             maxLength={255}
@@ -170,8 +169,19 @@ export function ClaimList() {
       <Feedback error={action.error} />
       {query.data && (
         <section className="panel">
-          <div className="table-wrap">
-            <table>
+          <p className="table-scroll-note">
+            {t(
+              "Geser tabel untuk melihat kolom lainnya",
+              "Scroll the table to see more columns",
+            )}
+          </p>
+          <div
+            className="table-wrap"
+            role="region"
+            aria-label={t("Tabel klaim", "Claims table")}
+            tabIndex={0}
+          >
+            <table className="claim-table">
               <caption className="sr-only">
                 {t(
                   "Klaim sesuai filter aktif",

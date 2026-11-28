@@ -85,7 +85,8 @@ a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.table-wrap:focus-visible {
   outline: 3px solid #215fbd;
   outline-offset: 3px;
 }
@@ -516,14 +517,16 @@ legend {
   flex-direction: column;
   justify-content: center;
 }
-.auth-art h1 {
+.auth-intro-title {
   margin: 48px 0 16px;
   max-width: 500px;
   font-size: 40px;
+  line-height: 1.2;
 }
 .auth-art p {
   max-width: 440px;
   color: #536377;
+  margin: 0;
 }
 .auth-illustration {
   width: min(100%, 360px);
@@ -627,7 +630,7 @@ progress {
   .auth-art {
     padding: 2rem;
   }
-  .auth-art h1 {
+  .auth-intro-title {
     font-size: 2rem;
     margin-top: 2rem;
   }
@@ -907,6 +910,65 @@ time,
   font-size: 14px;
   justify-content: flex-end;
 }
+.auth-card > .actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* Keep the claim search controls on a common baseline. */
+.claim-filters {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.6fr) repeat(4, minmax(132px, 1fr)) auto;
+  gap: 16px;
+}
+.claim-filters .field {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.claim-filters .field > span {
+  font-size: 14px;
+}
+.claim-filters input,
+.claim-filters select {
+  min-width: 0;
+  font-size: 14px;
+}
+.claim-table {
+  min-width: 1000px;
+}
+.claim-table td:first-child {
+  min-width: 160px;
+}
+.claim-table td:nth-child(3) {
+  min-width: 200px;
+}
+.claim-table td:first-child a,
+.claim-table td:nth-child(2),
+.claim-table td:last-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.table-scroll-note {
+  display: none;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: #536377;
+}
+@media (max-width: 1399px) {
+  .claim-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .claim-filters > .field:first-child {
+    grid-column: span 2;
+  }
+  .claim-filters > button {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .table-scroll-note {
+    display: block;
+  }
+}
 @media (max-width: 850px) {
   .sidebar {
     padding: 12px 16px;
@@ -929,20 +991,74 @@ time,
     padding: 24px;
     border-right: 0;
     border-bottom: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    gap: 16px;
+    align-items: center;
   }
-  .auth-art h1 {
-    margin-top: 24px;
+  .auth-art .brand,
+  .auth-intro-title {
+    grid-column: 1 / -1;
+  }
+  .auth-intro-title {
+    margin: 8px 0 0;
     font-size: 28px;
   }
+  .auth-art p {
+    font-size: 14px;
+  }
   .auth-illustration {
-    width: 200px;
-    margin-top: 8px;
+    width: 96px;
+    margin: 0;
+    justify-self: end;
+  }
+  .auth-layout {
+    grid-template-rows: auto 1fr;
   }
   .auth-card {
     padding: 24px;
+    margin: 0 auto;
   }
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .claim-stats {
+    gap: 0;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .claim-stats article {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    align-items: baseline;
+    gap: 16px;
+    padding: 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .claim-stats article + article {
+    border-top: 1px solid var(--border);
+  }
+  .claim-stats span {
+    font-size: 14px;
+  }
+  .claim-stats strong {
+    margin-top: 0;
+    font-size: 18px;
+    text-align: right;
+  }
+  .claim-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .claim-filters > .field:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .claim-filters > button {
+    grid-column: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

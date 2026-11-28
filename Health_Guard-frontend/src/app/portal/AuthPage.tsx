@@ -57,7 +57,9 @@ export function AuthPage() {
           </span>
           HealthGuard
         </div>
-        <h1>{t("Pengajuan klaim kesehatan", "Health claim submissions")}</h1>
+        <h2 className="auth-intro-title">
+          {t("Pengajuan klaim kesehatan", "Health claim submissions")}
+        </h2>
         <p>
           {t(
             "Pantau pengajuan dan berkomunikasi dengan analis dalam satu tempat.",
@@ -72,7 +74,7 @@ export function AuthPage() {
       </aside>
       <section className="auth-card">
         <label className="language">
-          Language{" "}
+          {t("Bahasa", "Language")}{" "}
           <select
             value={locale}
             onChange={(e) => setLocale(e.target.value as "id" | "en")}
