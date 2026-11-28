@@ -66,6 +66,7 @@ test("admin invites client and role-specific profiles and guides work", async ({
     await context.close();
   }
   await page.getByRole("button", { name: "Keluar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Masuk ke HealthGuard" })).toBeVisible();
   await login(page, "analyst");
   await page.goto("/profile");
   await expect(page.getByLabel(/^ID Analyst/)).toHaveValue(/^AN-/);
