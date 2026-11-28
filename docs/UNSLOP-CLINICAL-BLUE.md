@@ -86,7 +86,9 @@ Mode: **polish**. Arah biru klinis yang sudah disetujui tetap berlaku: portal kl
 | 9. Motion | Transisi warna 140 ms dan dukungan reduced-motion dipertahankan; tidak ada animasi baru. |
 
 - [x] Audit browser dan implementasi polish sesuai arah yang sudah disetujui.
-- [ ] Verifikasi akhir: typecheck, lint, tes komponen, build, browser/axe, dan perbandingan screenshot.
+- [x] Verifikasi akhir: typecheck, lint, tes komponen, build, browser/axe, dan perbandingan screenshot.
+
+Verifikasi selesai pada 29 November 2026 (Asia/Jakarta): typecheck, ESLint, 50/50 tes Vitest, build produksi, dan `git diff --check` lulus. Pemeriksaan browser terarah dijelaskan di bawah; suite E2E penuh tidak diulang untuk polish ini. Server dan database pratinjau sementara sudah dihentikan.
 
 ### Hasil pemeriksaan browser lanjutan
 

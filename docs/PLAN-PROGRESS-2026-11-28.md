@@ -56,3 +56,16 @@ Daftar ini melacak permintaan pengguna pada sesi ini. **10/10 pekerjaan selesai*
 - [x] Typecheck, lint, 49 tes komponen, build, dan seluruh 10 skenario browser terverifikasi (9 pada run penuh, 1 pada run ulang setelah perbaikan sinkronisasi tes logout).
 
 Rincian audit, perubahan, kredit skill, dan hasil pengujian: [UNSLOP-CLINICAL-BLUE.md](UNSLOP-CLINICAL-BLUE.md).
+
+## Polish unslop lanjutan — 29 November 2026
+
+- [x] Audit browser dengan arah biru klinis yang sudah disetujui.
+- [x] Login ponsel dipadatkan sehingga tombol Masuk terlihat di layar pertama 390 × 844 px.
+- [x] Label pencarian diperjelas dan kontrol filter desktop disejajarkan.
+- [x] Ringkasan klaim ponsel dipadatkan; tanggal filter disusun berdampingan.
+- [x] Lebar kolom tabel dijaga agar ID tetap terbaca; area gulir memiliki petunjuk dan akses keyboard.
+- [x] Label bahasa login mengikuti locale dan tautan bantuan memiliki tinggi target sentuh 44 px.
+- [x] Typecheck, lint, 50 tes komponen, dan build produksi lulus.
+- [x] Lima pemeriksaan browser/axe tanpa pelanggaran atau overflow halaman; pencarian, reset, pergantian bahasa, dan gulir keyboard berfungsi. Screenshot sebelum/sesudah ditinjau.
+
+Audit, sembilan tahap, dan angka hasil pengukuran tersedia dalam [catatan unslop](UNSLOP-CLINICAL-BLUE.md#peninjauan-lanjutan-dengan-unslop).
