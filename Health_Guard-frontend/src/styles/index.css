@@ -920,19 +920,30 @@ time,
 }
 .auth-card {
   max-width: 528px;
-  padding: 48px;
+  padding: 40px 48px;
 }
 .auth-card h1 {
   font-size: 28px;
-  margin-bottom: 32px;
+  margin: 0 0 24px;
+}
+.auth-card .field > span {
+  margin-bottom: 6px;
 }
 .auth-card > form > .primary {
   width: 100%;
+  margin-top: 12px;
 }
 .auth-card > .actions {
-  gap: 16px;
-  margin-top: 24px;
+  gap: 8px 20px;
+  margin: 20px 0 0;
   font-size: 14px;
+}
+.auth-card > section {
+  margin-top: 24px;
+}
+.auth-card > section h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
 }
 .language {
   font-size: 14px;
@@ -944,21 +955,39 @@ time,
   min-height: 44px;
 }
 .auth-section {
-  margin: 0 0 1.25rem;
+  min-width: 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 .auth-section + .auth-section {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
+  margin-top: 24px;
 }
 .auth-section legend {
-  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 0;
   color: var(--accent-ink);
   font-size: 0.95rem;
 }
+.auth-section legend::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
 .auth-section .hint {
-  margin: 0 0 0.75rem;
+  margin: 0;
+}
+.auth-section > .auth-field-row:last-child > .field,
+.auth-section > .field:last-child {
+  margin-bottom: 0;
+}
+.auth-section:last-of-type .hint {
+  margin-bottom: 12px;
 }
 .auth-field-row {
   display: grid;
@@ -1233,7 +1262,9 @@ time,
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 32px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
 }
 .auth-toolbar .language {
   margin-bottom: 0;
