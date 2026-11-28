@@ -283,7 +283,10 @@ export function Shell() {
 }
 export function Notifications() {
   const [page, setPage] = useState(1);
-  const query = useQuery<Page<Notice>>("/notifications?page=" + page);
+  const [ready, setReady] = useState(false);
+  const query = useQuery<Page<Notice>>(
+    ready ? "/notifications?page=" + page : null,
+  );
   const action = useAction();
   const navigate = useNavigate();
   const { t } = useLocale();
@@ -302,9 +305,11 @@ export function Notifications() {
       setReadError(message(error));
     } finally {
       setMarking(false);
+      setReady(true);
     }
   }, [reload]);
   useEffect(() => {
+    setReady(false);
     if (user?.id) void markAllRead();
   }, [user?.id, markAllRead]);
   return (
@@ -314,6 +319,7 @@ export function Notifications() {
         {t("Tandai semua dibaca", "Mark all read")}
       </button>
       <Feedback {...query} retry={query.reload} />
+      {!ready && <Feedback loading />}
       <Feedback error={action.error} />
       <Feedback error={readError} retry={() => void markAllRead()} />
       {query.data?.data.map((n) => (
