@@ -87,3 +87,11 @@ Mode: **polish**. Arah biru klinis yang sudah disetujui tetap berlaku: portal kl
 
 - [x] Audit browser dan implementasi polish sesuai arah yang sudah disetujui.
 - [ ] Verifikasi akhir: typecheck, lint, tes komponen, build, browser/axe, dan perbandingan screenshot.
+
+### Hasil pemeriksaan browser lanjutan
+
+- Login ponsel 390 × 844 px: bagian bawah tombol Masuk bergeser dari y=866 ke y=673 px; seluruh tindakan login terlihat tanpa gulir.
+- Filter desktop 1440 px: keenam kontrol mempunyai baseline bawah yang sama, y=483 px (sebelumnya input y=511 dan reset y=527).
+- Login desktop/ponsel serta klaim pada lebar 1440, 1024, dan 390 px: tidak ada overflow halaman dan tidak ada pelanggaran axe pada lima pemeriksaan tersebut.
+- Tabel dapat digeser dengan tombol panah setelah difokuskan; pencarian, reset filter, dan pergantian bahasa tetap bekerja.
+- Dua putaran screenshot selesai: sebelum dan sesudah. Hasil disimpan lokal di `artifacts/unslop-review/before/` dan `artifacts/unslop-review/after/` (diabaikan Git).
