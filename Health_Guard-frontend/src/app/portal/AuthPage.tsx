@@ -146,45 +146,164 @@ export function AuthPage() {
             });
           }}
         >
-          {(isRegister || invite) && (
-            <Field label={t("Nama lengkap", "Full name")}>
-              <input name="name" required maxLength={255} autoComplete="name" />
-            </Field>
-          )}
-          {!invite && (
-            <Field label="Email">
-              <input
-                type="email"
-                name="email"
-                required
-                autoComplete="email"
-                value={reset ? params.get("email") || email : email}
-                onChange={(e) => setEmail(e.target.value)}
-                readOnly={reset && !!params.get("email")}
-              />
-            </Field>
-          )}
-          {!forgot && (
-            <Field label="Password">
-              <input
-                name="password"
-                type="password"
-                minLength={signin ? 1 : 8}
-                maxLength={128}
-                required
-                autoComplete={signin ? "current-password" : "new-password"}
-              />
-            </Field>
-          )}
-          {(isRegister || reset || invite) && (
-            <Field label={t("Konfirmasi password", "Confirm password")}>
-              <input
-                name="password_confirmation"
-                type="password"
-                required
-                autoComplete="new-password"
-              />
-            </Field>
+          {isRegister ? (
+            <>
+              <fieldset className="auth-section">
+                <legend>{t("Data akun", "Account details")}</legend>
+                <Field label={t("Nama lengkap", "Full name")}>
+                  <input
+                    name="name"
+                    required
+                    maxLength={255}
+                    autoComplete="name"
+                  />
+                </Field>
+                <Field label="Email">
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </Field>
+                <div className="auth-field-row">
+                  <Field
+                    label={t("Username (opsional)", "Username (optional)")}
+                  >
+                    <input
+                      name="username"
+                      maxLength={255}
+                      autoComplete="username"
+                    />
+                  </Field>
+                  <Field label={t("Telepon (opsional)", "Phone (optional)")}>
+                    <input
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      maxLength={20}
+                      autoComplete="tel"
+                    />
+                  </Field>
+                </div>
+              </fieldset>
+              <fieldset className="auth-section">
+                <legend>{t("Profil pasien", "Patient profile")}</legend>
+                <div className="auth-field-row">
+                  <Field
+                    label={t(
+                      "Tanggal lahir (opsional)",
+                      "Date of birth (optional)",
+                    )}
+                  >
+                    <input
+                      name="date_of_birth"
+                      type="date"
+                      max={today}
+                      autoComplete="bday"
+                    />
+                  </Field>
+                  <Field label={t("BPJS (opsional)", "BPJS number (optional)")}>
+                    <input
+                      name="bpjs_number"
+                      inputMode="numeric"
+                      maxLength={30}
+                    />
+                  </Field>
+                </div>
+                <Field label={t("Alamat (opsional)", "Address (optional)")}>
+                  <textarea
+                    name="address"
+                    rows={3}
+                    maxLength={1000}
+                    autoComplete="street-address"
+                  />
+                </Field>
+                <p className="hint">
+                  {t(
+                    "Data ini dapat dilengkapi atau diubah nanti di halaman Profil & keamanan. ID Client dibuat otomatis setelah akun berhasil dibuat.",
+                    "You can complete or change these details later in Profile & security. Your Client ID is generated automatically after registration.",
+                  )}
+                </p>
+              </fieldset>
+              <fieldset className="auth-section">
+                <legend>{t("Keamanan akun", "Account security")}</legend>
+                <Field label="Password">
+                  <input
+                    name="password"
+                    type="password"
+                    minLength={8}
+                    maxLength={128}
+                    required
+                    autoComplete="new-password"
+                  />
+                </Field>
+                <Field label={t("Konfirmasi password", "Confirm password")}>
+                  <input
+                    name="password_confirmation"
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                  />
+                </Field>
+                <p className="hint">
+                  {t(
+                    "Gunakan minimal 8 karakter.",
+                    "Use at least 8 characters.",
+                  )}
+                </p>
+              </fieldset>
+            </>
+          ) : (
+            <>
+              {invite && (
+                <Field label={t("Nama lengkap", "Full name")}>
+                  <input
+                    name="name"
+                    required
+                    maxLength={255}
+                    autoComplete="name"
+                  />
+                </Field>
+              )}
+              {!invite && (
+                <Field label="Email">
+                  <input
+                    type="email"
+                    name="email"
+                    required
+                    autoComplete="email"
+                    value={reset ? params.get("email") || email : email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    readOnly={reset && !!params.get("email")}
+                  />
+                </Field>
+              )}
+              {!forgot && (
+                <Field label="Password">
+                  <input
+                    name="password"
+                    type="password"
+                    minLength={signin ? 1 : 8}
+                    maxLength={128}
+                    required
+                    autoComplete={signin ? "current-password" : "new-password"}
+                  />
+                </Field>
+              )}
+              {(reset || invite) && (
+                <Field label={t("Konfirmasi password", "Confirm password")}>
+                  <input
+                    name="password_confirmation"
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                  />
+                </Field>
+              )}
+            </>
           )}
           <button className="primary" disabled={action.busy}>
             {action.busy
