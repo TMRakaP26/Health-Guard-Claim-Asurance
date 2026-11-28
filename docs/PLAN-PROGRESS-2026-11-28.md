@@ -47,3 +47,12 @@ Daftar ini melacak permintaan pengguna pada sesi ini. **10/10 pekerjaan selesai*
 - Jalankan `php artisan migrate` di backend saat menerapkan versi ini agar kolom peran undangan tersedia. Undangan yang sudah ada tetap berperan analis.
 - Build ulang frontend/container agar UI terbaru tersaji.
 - Pengujian sesi ini menggunakan database SQLite dan storage sementara, bukan database operasional.
+
+## Pembaruan tampilan: biru klinis
+
+- [x] Arah visual putih, navy, dan biru sesuai pilihan pengguna.
+- [x] Sembilan tahap unslop: spasi, warna, ikon, copy, tipografi, layout, detail, visual, motion.
+- [x] Navigasi aktif, status semantik, nominal rata kanan, login dan tampilan ponsel diperbarui.
+- [x] Typecheck, lint, 49 tes komponen, build, dan seluruh 10 skenario browser terverifikasi (9 pada run penuh, 1 pada run ulang setelah perbaikan sinkronisasi tes logout).
+
+Rincian audit, perubahan, kredit skill, dan hasil pengujian: [UNSLOP-CLINICAL-BLUE.md](UNSLOP-CLINICAL-BLUE.md).

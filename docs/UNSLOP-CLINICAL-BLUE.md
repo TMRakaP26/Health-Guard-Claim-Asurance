@@ -32,7 +32,7 @@ Pengguna menyetujui arah baru: putih, biru navy, tabel tegas, dan tampilan layan
 - [x] 7. Detail: navigasi aktif, tabel/nominal/status, focus ring, radius konsisten.
 - [x] 8. Visual: ilustrasi kesehatan yang sudah ada ditampilkan tanpa overlay; data aplikasi menjadi fokus portal.
 - [x] 9. Motion: transisi warna singkat, reduced-motion, tanpa animasi dekoratif.
-- [ ] Verifikasi: typecheck, lint, tes komponen, build, browser/axe dan screenshot desktop/mobile.
+- [x] Verifikasi: typecheck, lint, tes komponen, build, browser/axe dan screenshot desktop/mobile.
 
 ## Kredit
 
@@ -49,3 +49,12 @@ Judul login menjadi konteks pengajuan klaim, dengan tombol Masuk/Sign in. Tipogr
 Layout portal tetap fluid dan tabel dapat digulir pada layar kecil. Navigasi aktif mengenali query scope antrean analis secara terpisah. Tahapan formulir dan histori memakai garis proses yang konsisten, dengan focus ring untuk keyboard.
 
 Ilustrasi kesehatan bawaan digunakan kembali tanpa overlay hijau. Tidak ada gambar atau prompt baru. Transisi hanya pada warna, latar, dan border selama 140 ms; preferensi reduced-motion dihormati.
+
+## Hasil verifikasi
+
+- Typecheck, ESLint, dan build produksi: lulus.
+- Vitest: 49/49 lulus, termasuk tiga regresi navigasi antrean analis.
+- Browser Edge: 9/10 lulus pada suite penuh; satu tes pergantian akun mengalami race karena membuka login sebelum logout selesai. Tes diperbaiki dengan menunggu heading login, kemudian skenario undangan/profil/panduan tersebut lulus pada run terarah (1/1, 44,9 detik). Seluruh 10 skenario terverifikasi melalui dua run ini.
+- Pemeriksaan axe, navigasi keyboard, alur klaim, pemulihan upload, dan responsivitas pada suite browser lulus.
+- Screenshot login desktop, admin 1440 px, dan formulir 360 px ditinjau. Tidak ditemukan kebutuhan revisi visual tambahan.
+- git diff --check: lulus.
