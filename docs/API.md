@@ -86,6 +86,9 @@ Messages require FEATURE_MESSAGES. Document metadata and filenames are only retu
 - GET /notifications/stream: FEATURE_REALTIME only, bearer header. SSE data:{count} roughly3seconds, connection closes after20seconds. Client reconnects; fallback polling30seconds.
 - GET /analytics: staff; same claim filters → total,approved,approval_rate,average_decision_hours,by_status/by_provider/by_type arrays{label,count,amount}. See ADR for metric definitions.
 - GET /admin/users: admin,page,q → user resources + claims_count,assignments_count,pending_assignments,overdue_assignments.
+- GET /admin/users/{id}: admin only; user resource.
+- POST /admin/users, PUT /admin/users/{id}: admin only; required name,email,role (`client`/`analyst`),is_active; optional phone,address,date_of_birth. Creation requires password and password_confirmation (8–128 characters); blank password on edit preserves the old hash. Returns UserResource, 201 on create and 200 on edit. Admin targets/roles are forbidden; role changes with claims or assignments return 409. Sensitive edits revoke tokens; email changes clear verification.
+- DELETE /admin/users/{id}: admin only; `confirm=true` required. Admin targets return 403; accounts with claims/assignments return 409. Successful deletion removes profile photo, tokens and account, returning 204. Deactivate accounts with history or use the retention workflow.
 - PATCH /admin/users/{id}/active: is_active boolean. Cannot deactivate self/another admin; disabled user tokens revoked.
 - POST /admin/invitations: email unique → {id,email,expires_at,invitation_url}. URL contains one-use secret, valid24hours, no-store; share only with intended recipient.
 - GET /admin/catalog: all active/inactive catalog records.

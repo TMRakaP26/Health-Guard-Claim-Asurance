@@ -123,6 +123,35 @@ beforeEach(() => {
   vi.mocked(api.patch).mockResolvedValue({ data: {} });
 });
 
+it("waits for the service catalog before advancing an existing claim", async () => {
+  let resolveCatalog!: (value: { data: unknown }) => void;
+  const fallback = vi.mocked(api.get).getMockImplementation()!;
+  vi.mocked(api.get).mockImplementation((url, config) =>
+    url === "/catalog"
+      ? new Promise((resolve) => {
+          resolveCatalog = resolve;
+        })
+      : fallback(url, config),
+  );
+  mount(<ClaimForm />, "/claims/CLM-2026-001");
+  await waitFor(() =>
+    expect(screen.getByLabelText("Tanggal lahir pasien")).toHaveValue(
+      "1980-02-01",
+    ),
+  );
+  expect(screen.getByRole("button", { name: "Lanjut" })).toBeDisabled();
+  await act(async () =>
+    resolveCatalog({
+      data: {
+        providers: [],
+        categories: [{ name: "Outpatient" }],
+        features: {},
+      },
+    }),
+  );
+  expect(screen.getByRole("button", { name: "Lanjut" })).toBeEnabled();
+});
+
 it("fills birth date when profile arrives without replacing a manually edited patient", async () => {
   asRole("client", { date_of_birth: null });
   const view = mount(<ClaimForm />);
