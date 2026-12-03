@@ -1,5 +1,5 @@
 import healthcareIllustration from "../../assets/login-healthcare.png";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { Dialog } from "./Dialog";
 import { ThemeToggle } from "./theme";
@@ -9,6 +9,26 @@ import { useLocale } from "./locale";
 import { Field, Feedback, formValues, useAction } from "./shared";
 import { getQuickUsers, removeQuickUserByEmail } from "../utils/cookies";
 import api from "../api/client";
+type Registration = {
+  name: string;
+  username: string;
+  phone: string;
+  date_of_birth: string;
+  bpjs_number: string;
+  address: string;
+  password: string;
+  password_confirmation: string;
+};
+const emptyRegistration: Registration = {
+  name: "",
+  username: "",
+  phone: "",
+  date_of_birth: "",
+  bpjs_number: "",
+  address: "",
+  password: "",
+  password_confirmation: "",
+};
 export function AuthPage() {
   const { user, isLoading, login, register } = useAuth();
   const { t, locale, setLocale } = useLocale();
@@ -23,6 +43,23 @@ export function AuthPage() {
   );
   const today = new Date().toLocaleDateString("en-CA");
   const verification = useAction();
+  const [registration, setRegistration] =
+    useState<Registration>(emptyRegistration);
+  const [registerStep, setRegisterStep] = useState(1);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(registerStep);
+  useEffect(() => {
+    if (previousStep.current !== registerStep) stepHeading.current?.focus();
+    previousStep.current = registerStep;
+  }, [registerStep]);
+  function updateRegistration(key: keyof Registration, value: string) {
+    setRegistration((old) => ({ ...old, [key]: value }));
+  }
+  const registerStepLabels = [
+    t("Data akun", "Account details"),
+    t("Profil pasien", "Patient profile"),
+    t("Keamanan akun", "Account security"),
+  ];
   const isRegister = path === "/register";
   const reset = path === "/reset-password";
   const forgot = path === "/forgot-password";
@@ -97,6 +134,15 @@ export function AuthPage() {
         )}
         <form
           onSubmit={(e) => {
+            if (isRegister) {
+              e.preventDefault();
+              if (registerStep < registerStepLabels.length) {
+                setRegisterStep(registerStep + 1);
+                return;
+              }
+              void action.run(() => register({ ...registration, email }));
+              return;
+            }
             const data = formValues(e);
             void action.run(async () => {
               if (signin) {
@@ -111,8 +157,7 @@ export function AuthPage() {
                     setChallenge(data);
                   } else throw error;
                 }
-              } else if (isRegister) await register(data);
-              else if (forgot) {
+              } else if (forgot) {
                 await api.post("/forgot-password", data);
                 setDone(
                   t(
@@ -148,113 +193,219 @@ export function AuthPage() {
         >
           {isRegister ? (
             <>
-              <fieldset className="auth-section">
-                <legend>{t("Data akun", "Account details")}</legend>
-                <Field label={t("Nama lengkap", "Full name")}>
-                  <input
-                    name="name"
-                    required
-                    maxLength={255}
-                    autoComplete="name"
-                  />
-                </Field>
-                <Field label="Email">
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </Field>
-                <div className="auth-field-row">
-                  <Field
-                    label={t("Username (opsional)", "Username (optional)")}
+              <ol
+                className="steps auth-steps"
+                aria-label={t("Langkah pendaftaran", "Registration steps")}
+              >
+                {registerStepLabels.map((label, index) => (
+                  <li
+                    key={label}
+                    aria-current={
+                      registerStep === index + 1 ? "step" : undefined
+                    }
                   >
+                    {index + 1}. {label}
+                  </li>
+                ))}
+              </ol>
+              {registerStep === 1 && (
+                <section
+                  className="auth-step"
+                  aria-labelledby="register-step-heading"
+                >
+                  <h2
+                    id="register-step-heading"
+                    ref={stepHeading}
+                    tabIndex={-1}
+                    className="auth-step-heading"
+                  >
+                    {registerStepLabels[0]}
+                  </h2>
+                  <Field label={t("Nama lengkap", "Full name")}>
                     <input
-                      name="username"
+                      name="name"
+                      required
                       maxLength={255}
-                      autoComplete="username"
+                      autoComplete="name"
+                      value={registration.name}
+                      onChange={(e) =>
+                        updateRegistration("name", e.target.value)
+                      }
                     />
                   </Field>
-                  <Field label={t("Telepon (opsional)", "Phone (optional)")}>
+                  <Field label="Email">
                     <input
-                      name="phone"
-                      type="tel"
-                      inputMode="tel"
-                      maxLength={20}
-                      autoComplete="tel"
+                      type="email"
+                      name="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
                     />
                   </Field>
-                </div>
-              </fieldset>
-              <fieldset className="auth-section">
-                <legend>{t("Profil pasien", "Patient profile")}</legend>
-                <div className="auth-field-row">
-                  <Field
-                    label={t(
-                      "Tanggal lahir (opsional)",
-                      "Date of birth (optional)",
-                    )}
+                  <div className="auth-field-row">
+                    <Field
+                      label={t("Username (opsional)", "Username (optional)")}
+                    >
+                      <input
+                        name="username"
+                        maxLength={255}
+                        autoComplete="username"
+                        value={registration.username}
+                        onChange={(e) =>
+                          updateRegistration("username", e.target.value)
+                        }
+                      />
+                    </Field>
+                    <Field label={t("Telepon (opsional)", "Phone (optional)")}>
+                      <input
+                        name="phone"
+                        type="tel"
+                        inputMode="tel"
+                        maxLength={20}
+                        autoComplete="tel"
+                        value={registration.phone}
+                        onChange={(e) =>
+                          updateRegistration("phone", e.target.value)
+                        }
+                      />
+                    </Field>
+                  </div>
+                </section>
+              )}
+              {registerStep === 2 && (
+                <section
+                  className="auth-step"
+                  aria-labelledby="register-step-heading"
+                >
+                  <h2
+                    id="register-step-heading"
+                    ref={stepHeading}
+                    tabIndex={-1}
+                    className="auth-step-heading"
                   >
-                    <input
-                      name="date_of_birth"
-                      type="date"
-                      max={today}
-                      autoComplete="bday"
+                    {registerStepLabels[1]}
+                  </h2>
+                  <div className="auth-field-row">
+                    <Field
+                      label={t(
+                        "Tanggal lahir (opsional)",
+                        "Date of birth (optional)",
+                      )}
+                    >
+                      <input
+                        name="date_of_birth"
+                        type="date"
+                        max={today}
+                        autoComplete="bday"
+                        value={registration.date_of_birth}
+                        onChange={(e) =>
+                          updateRegistration("date_of_birth", e.target.value)
+                        }
+                      />
+                    </Field>
+                    <Field
+                      label={t("BPJS (opsional)", "BPJS number (optional)")}
+                    >
+                      <input
+                        name="bpjs_number"
+                        inputMode="numeric"
+                        maxLength={30}
+                        value={registration.bpjs_number}
+                        onChange={(e) =>
+                          updateRegistration("bpjs_number", e.target.value)
+                        }
+                      />
+                    </Field>
+                  </div>
+                  <Field label={t("Alamat (opsional)", "Address (optional)")}>
+                    <textarea
+                      name="address"
+                      rows={3}
+                      maxLength={1000}
+                      autoComplete="street-address"
+                      value={registration.address}
+                      onChange={(e) =>
+                        updateRegistration("address", e.target.value)
+                      }
                     />
                   </Field>
-                  <Field label={t("BPJS (opsional)", "BPJS number (optional)")}>
+                  <p className="hint">
+                    {t(
+                      "Data ini dapat dilengkapi atau diubah nanti di halaman Profil & keamanan. ID Client dibuat otomatis setelah akun berhasil dibuat.",
+                      "You can complete or change these details later in Profile & security. Your Client ID is generated automatically after registration.",
+                    )}
+                  </p>
+                </section>
+              )}
+              {registerStep === 3 && (
+                <section
+                  className="auth-step"
+                  aria-labelledby="register-step-heading"
+                >
+                  <h2
+                    id="register-step-heading"
+                    ref={stepHeading}
+                    tabIndex={-1}
+                    className="auth-step-heading"
+                  >
+                    {registerStepLabels[2]}
+                  </h2>
+                  <Field label="Password">
                     <input
-                      name="bpjs_number"
-                      inputMode="numeric"
-                      maxLength={30}
+                      name="password"
+                      type="password"
+                      minLength={8}
+                      maxLength={128}
+                      required
+                      autoComplete="new-password"
+                      value={registration.password}
+                      onChange={(e) =>
+                        updateRegistration("password", e.target.value)
+                      }
                     />
                   </Field>
-                </div>
-                <Field label={t("Alamat (opsional)", "Address (optional)")}>
-                  <textarea
-                    name="address"
-                    rows={3}
-                    maxLength={1000}
-                    autoComplete="street-address"
-                  />
-                </Field>
-                <p className="hint">
-                  {t(
-                    "Data ini dapat dilengkapi atau diubah nanti di halaman Profil & keamanan. ID Client dibuat otomatis setelah akun berhasil dibuat.",
-                    "You can complete or change these details later in Profile & security. Your Client ID is generated automatically after registration.",
-                  )}
-                </p>
-              </fieldset>
-              <fieldset className="auth-section">
-                <legend>{t("Keamanan akun", "Account security")}</legend>
-                <Field label="Password">
-                  <input
-                    name="password"
-                    type="password"
-                    minLength={8}
-                    maxLength={128}
-                    required
-                    autoComplete="new-password"
-                  />
-                </Field>
-                <Field label={t("Konfirmasi password", "Confirm password")}>
-                  <input
-                    name="password_confirmation"
-                    type="password"
-                    required
-                    autoComplete="new-password"
-                  />
-                </Field>
-                <p className="hint">
-                  {t(
-                    "Gunakan minimal 8 karakter.",
-                    "Use at least 8 characters.",
-                  )}
-                </p>
-              </fieldset>
+                  <Field label={t("Konfirmasi password", "Confirm password")}>
+                    <input
+                      name="password_confirmation"
+                      type="password"
+                      required
+                      autoComplete="new-password"
+                      value={registration.password_confirmation}
+                      onChange={(e) =>
+                        updateRegistration(
+                          "password_confirmation",
+                          e.target.value,
+                        )
+                      }
+                    />
+                  </Field>
+                  <p className="hint">
+                    {t(
+                      "Gunakan minimal 8 karakter.",
+                      "Use at least 8 characters.",
+                    )}
+                  </p>
+                </section>
+              )}
+              <div className="auth-step-actions">
+                {registerStep > 1 && (
+                  <button
+                    type="button"
+                    disabled={action.busy}
+                    onClick={() => setRegisterStep(registerStep - 1)}
+                  >
+                    {t("Kembali", "Back")}
+                  </button>
+                )}
+                <button className="primary" disabled={action.busy}>
+                  {action.busy
+                    ? t("Memproses…", "Working…")
+                    : registerStep < registerStepLabels.length
+                      ? t("Lanjut", "Continue")
+                      : t("Buat akun", "Create account")}
+                </button>
+              </div>
             </>
           ) : (
             <>
@@ -305,13 +456,15 @@ export function AuthPage() {
               )}
             </>
           )}
-          <button className="primary" disabled={action.busy}>
-            {action.busy
-              ? t("Memproses…", "Working…")
-              : signin
-                ? t("Masuk", "Sign in")
-                : title}
-          </button>
+          {!isRegister && (
+            <button className="primary" disabled={action.busy}>
+              {action.busy
+                ? t("Memproses…", "Working…")
+                : signin
+                  ? t("Masuk", "Sign in")
+                  : title}
+            </button>
+          )}
         </form>
         {challenge && signin && (
           <Dialog
