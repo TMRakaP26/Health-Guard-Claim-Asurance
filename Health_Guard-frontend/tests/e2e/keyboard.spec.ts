@@ -107,7 +107,7 @@ test("keyboard client submission and analyst decision with native dialog focus",
   );
   await enter(page, page.getByLabel("Penyakit"), "Flu");
   await tabTo(page, page.getByLabel("Jenis layanan"));
-  await page.keyboard.press("o");
+  await page.keyboard.press("Home");
   await expect(page.getByLabel("Jenis layanan")).toHaveValue("Outpatient");
   await enter(page, page.getByLabel("Nominal klaim (IDR)"), "100");
   await activate(

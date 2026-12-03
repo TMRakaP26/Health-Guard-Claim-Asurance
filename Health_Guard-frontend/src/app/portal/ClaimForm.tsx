@@ -661,7 +661,7 @@ export function ClaimForm() {
           )}
           <button
             className="primary"
-            disabled={action.busy || (!!id && claim.loading)}
+            disabled={action.busy || catalog.loading || (!!id && claim.loading)}
           >
             {step < 4
               ? t("Lanjut", "Continue")

@@ -1,8 +1,8 @@
 # HealthGuard
 
-HealthGuard adalah aplikasi pengajuan, peninjauan, dan pencatatan klaim kesehatan. Klien mengirim data serta dokumen pendukung, analis meninjau klaim yang ditugaskan kepadanya, dan administrator mengelola akun staf, katalog, serta catatan pembayaran.
+HealthGuard adalah aplikasi pengajuan, peninjauan, dan pencatatan klaim kesehatan. Klien mengirim data serta dokumen pendukung, analis meninjau klaim yang ditugaskan kepadanya, dan administrator mengelola akun klien/analis, katalog, serta catatan pembayaran.
 
-Repository ini memuat **React + TypeScript**, **Laravel API + Sanctum**, dan **Docker Compose + MySQL 8.4**. Dokumentasi ditinjau terhadap kode pada **23 November 2026**. Diagram memakai Mermaid agar tersimpan bersama kode dan dapat dibaca melalui GitHub atau renderer Markdown yang mendukungnya.
+Repository ini memuat **React + TypeScript**, **Laravel API + Sanctum**, dan **Docker Compose + MySQL 8.4**. Dokumentasi ditinjau terhadap kode pada **29 November 2026**. Diagram memakai Mermaid agar tersimpan bersama kode dan dapat dibaca melalui GitHub atau renderer Markdown yang mendukungnya.
 
 ## Daftar isi
 
@@ -10,6 +10,8 @@ Repository ini memuat **React + TypeScript**, **Laravel API + Sanctum**, dan **D
 - [Stakeholder](#stakeholder)
 - [Hak akses](#hak-akses)
 - [Workflow bisnis](#workflow-bisnis)
+- [Alur lengkap setiap pengguna](#alur-lengkap-setiap-pengguna)
+- [Diagram UML dan deployment](#diagram-uml-dan-deployment)
 - [Arsitektur](#arsitektur)
 - [Teknologi dan tools](#teknologi-dan-tools)
 - [Struktur repository](#struktur-repository)
@@ -30,10 +32,10 @@ Repository ini memuat **React + TypeScript**, **Laravel API + Sanctum**, dan **D
 | Pengajuan bertahap | Empat langkah formulir, draf server, validasi per field, retry/cancel unggahan |
 | Tinjauan operasional | Antrean, assignment atomik, keputusan, permintaan dokumen dan chat |
 | Pelaporan | Filter/pagination server, statistik seluruh hasil filter, analytics, CSV/XLSX untuk staf |
-| Administrasi | Undangan klien/analis, aktivasi akun, beban kerja/SLA, katalog, pembayaran dan review penghapusan |
-| Pengalaman pengguna | Indonesia/English, IDR, waktu Asia/Jakarta, tampilan responsif dan keyboard |
+| Administrasi | CRUD dan undangan klien/analis, aktivasi akun, beban kerja/SLA, katalog, pembayaran dan review penghapusan |
+| Pengalaman pengguna | Indonesia/English, IDR, waktu Asia/Jakarta, tema terang/gelap, preview inline, tampilan responsif dan keyboard |
 
-HealthGuard **tidak melakukan transfer bank**, tidak terintegrasi dengan BPJS/sistem rumah sakit, dan tidak otomatis menentukan kelayakan medis atau polis. BPJS lama dipertahankan sebagai data historis; form profil memakai ID sesuai peran. Provider, diagnosis dan aturan pertanggungan merupakan katalog yang dikelola organisasi; analis tetap membuat keputusan. Foto profil bersifat publik melalui storage; dokumen klaim bersifat privat.
+HealthGuard **tidak melakukan transfer bank**, tidak terintegrasi dengan BPJS/sistem rumah sakit, dan tidak otomatis menentukan kelayakan medis atau polis. BPJS lama dipertahankan sebagai data historis; form profil memakai ID sesuai peran. Provider, kategori layanan, kode diagnosis kategori, dan aturan pertanggungan dapat dikelola organisasi. Saran nama penyakit pada formulir merupakan daftar bawaan frontend yang tetap menerima teks manual; analis membuat keputusan. Foto profil bersifat publik melalui storage; dokumen klaim bersifat privat.
 
 ## Stakeholder
 
@@ -77,12 +79,12 @@ Backend menegakkan otorisasi; penyembunyian menu frontend bukan kontrol keamanan
 | Kirim chat | Klaim sendiri | Hanya assigned kepadanya | Tidak |
 | Unggah dokumen | Klaim sendiri | Lampiran pesan miliknya pada klaim assigned | Tidak |
 | Analytics / CSV / XLSX | Tidak | Ya | Ya |
-| Kelola akun staf/katalog | Tidak | Tidak | Ya |
+| CRUD akun klien/analis dan katalog | Tidak | Tidak | Ya |
 | Catat pembayaran | Tidak | Tidak | Ya |
 | Review penghapusan | Tidak | Tidak | Ya, dengan guard retensi |
 | 2FA TOTP | Tidak | Opsional | Opsional |
 
-Registrasi publik hanya membuat klien. Analis dibuat melalui undangan admin atau command operator. Admin awal dibuat melalui terminal; tidak ada registrasi admin publik. Admin tidak mendapat override keputusan analis.
+Registrasi publik hanya membuat klien. Analis dibuat langsung oleh admin, melalui undangan admin, atau command operator. Admin awal dibuat melalui terminal; tidak ada registrasi admin publik. Admin tidak mendapat override keputusan analis.
 
 ## Workflow bisnis
 
@@ -172,6 +174,333 @@ Satu klaim memiliki paling banyak satu catatan pembayaran. Nominal tidak boleh m
 ### Retensi dan penghapusan
 
 Pengguna mengirim permintaan, lalu admin meninjau dengan catatan dan konfirmasi. Approval membutuhkan fitur retensi aktif dan tidak adanya klaim terbuka (`Pending`/`Needs Info`). Penghapusan admin membutuhkan operator. Catatan review dipertahankan dengan relasi user nullable. Purge berdasarkan umur `updated_at` klaim tersedia sebagai command terpisah, belum dijadwalkan otomatis. Lihat [retensi](docs/RETENTION.md) dan [diagram backend](Health_Guard-backend/README.md#retensi-dan-penghapusan).
+
+## Alur lengkap setiap pengguna
+
+### Klien
+
+1. **Masuk atau daftar:** registrasi publik menghasilkan role client. Undangan admin juga dapat membuat klien. Email/password divalidasi; akun nonaktif tidak dapat mengakses API.
+2. **Lengkapi profil:** nama, kontak, alamat, tanggal lahir dan foto. ID Client dibuat server dan tidak dapat diedit; DOB menjadi nilai awal pasien dan masih dapat dikoreksi untuk pasien lain.
+3. **Pengajuan:** langkah Pasien → Layanan → Dokumen → Tinjau. Rumah sakit dan penyakit menampilkan saran yang menyaring sesuai ketikan serta menerima teks manual. Jenis layanan wajib dipilih dari daftar. Nilai rupiah diformat saat diketik dan dikirim sebagai angka desimal.
+4. **Simpan sementara:** draf menyimpan data formulir di server, bukan berkas lokal. Saat membuka kembali draf, pilih ulang dokumen.
+5. **Periksa bukti:** foto dan PDF tampil inline segera setelah dipilih. Kirim klaim terlebih dahulu, kemudian upload berkas. Kegagalan upload dapat dicoba ulang tanpa membuat klaim baru atau mengirim ulang berkas yang sudah berhasil.
+6. **Pantau:** filter daftar klaim, buka detail, lihat bukti, histori, keputusan, nominal persetujuan, dan catatan pembayaran. Unduhan dokumen tetap melewati otorisasi API.
+7. **Lengkapi/revisi:** tanggapi chat/permintaan dokumen. Pengajuan ulang diperbolehkan untuk status yang didukung dan sebelum pembayaran dicatat. Setelah resubmit, status kembali Pending.
+8. **Notifikasi dan akun:** popup memberitahu kejadian baru; membuka halaman Notifikasi otomatis menandai semua milik pengguna sebagai dibaca. Pengguna dapat mengganti bahasa/tema, keluar, dan mengirim permintaan penghapusan akun.
+
+### Analis
+
+1. Admin membuat akun atau mengirim undangan berperan analyst. Analis masuk dan dapat mengaktifkan 2FA melalui profil; challenge hanya muncul jika akun memang menggunakan 2FA.
+2. Buka antrean belum ditugaskan, periksa klaim, lalu pilih **Ambil tugas**. Assignment atomik mencegah dua analis mengambil klaim yang sama.
+3. Pada **Tugas saya**, cocokkan identitas pasien, layanan, nominal, dokumen inline, aturan katalog dan histori. Penyakit merupakan data pengajuan, bukan diagnosis otomatis.
+4. Jika bukti kurang, kirim permintaan dokumen dan petunjuk; status menjadi Needs Info. Chat digunakan untuk klarifikasi. Lampiran analis terkait pesan yang dikirimnya.
+5. Pilih keputusan secara eksplisit. Approved menyetujui penuh; Partially Approved membutuhkan nominal positif dalam batas klaim; Rejected/Needs Info membutuhkan alasan. Konfirmasi sebelum menyimpan.
+6. Keputusan menghasilkan histori dan notifikasi. Klaim yang sudah memiliki pembayaran dibatasi dari perubahan keputusan. SLA dihitung dari pengajuan awal.
+7. Gunakan analytics dan ekspor untuk laporan. Analis tidak dapat membuat klaim, mengelola akun, mengubah katalog, atau mencatat pembayaran. Panduannya berfokus pada proses peninjauan.
+
+### Administrator
+
+1. Admin awal dibuat operator melalui command, bukan registrasi publik. Setelah masuk, buka Administrasi; tidak ada menu panduan admin.
+2. Cari pengguna dan periksa beban kerja. Buat akun client/analyst atau undang lewat tautan sekali pakai. Form CRUD memuat identitas, kontak, peran, status dan password.
+3. Edit akun: password kosong mempertahankan password lama. Perubahan password/email/peran atau penonaktifan mencabut token aktif; perubahan email menghapus status verifikasi lama.
+4. Hapus akun tanpa riwayat setelah konfirmasi. Jika ada klaim/penugasan, gunakan penonaktifan atau proses retensi yang tersedia. Peran akun dengan riwayat tidak dapat diganti. Akun admin tidak dapat dibuat, diedit, atau dihapus melalui CRUD ini.
+5. Kelola katalog rumah sakit dan kategori layanan: kode, nama, status aktif, alamat atau aturan/batas pertanggungan. Katalog aktif menjadi sumber pilihan pada formulir.
+6. Tinjau klaim dan laporan. Admin tidak menggantikan keputusan analis. Untuk klaim disetujui, catat pembayaran paid/settled beserta nominal, referensi, dan tanggal; transfer berlangsung di luar HealthGuard.
+7. Tinjau permintaan penghapusan dengan alasan/konfirmasi dan guard retensi. Operasi backup, restore, TLS dan provisioning tetap tugas operator.
+
+### Fungsionalitas lintas peran
+
+| Fungsi | Perilaku |
+|---|---|
+| Tema | Tombol Mode gelap di login dan portal; preferensi lokal tersimpan, mengikuti sistem sebelum pilihan eksplisit, sinkron antartab |
+| Bahasa | Indonesia/English; label dan format tampilan mengikuti locale |
+| Preview | Foto/PDF inline pada upload dan detail; DOC/DOCX memakai unduhan; URL blob dibersihkan saat tidak digunakan |
+| Notifikasi | Polling dan SSE opsional; popup kejadian baru; read-all otomatis saat halaman dibuka, dengan retry jika gagal |
+| Aksesibilitas | Label form, focus ring, keyboard pada dropdown/dialog/tabel, reduced-motion dan pemeriksaan axe |
+| Privasi | Token diperlukan pada dokumen privat; hak akses dicek server untuk setiap request |
+
+## Diagram UML dan deployment
+
+Diagram berikut merangkum implementasi, bukan desain layanan yang belum dibangun. Mermaid tidak memiliki notasi UML use case, object, dan deployment native: ketiganya menggunakan flowchart dengan aktor, batas sistem, instance, dan node deployment yang diberi label eksplisit. Class dan sequence menggunakan tipe diagram Mermaid masing-masing.
+
+| Diagram | Pertanyaan yang dijawab |
+|---|---|
+| [Use case](#use-case-diagram) | Siapa dapat melakukan tindakan apa? |
+| [Class](#class-diagram-domain) | Entitas, atribut utama, dan relasi apa yang disimpan? |
+| [Sequence klaim](#sequence-diagram-pengajuan-dan-keputusan) | Bagaimana pengajuan, upload, peninjauan, dan notifikasi berjalan? |
+| [Sequence akun](#sequence-diagram-crud-akun) | Bagaimana admin membuat, mengedit, dan menghapus akun? |
+| [Object](#object-diagram) | Seperti apa contoh instance data yang saling terhubung? |
+| [Deployment](#deployment-diagram) | Di mana UI, API, database, dan berkas dijalankan/disimpan? |
+
+### Use case diagram
+
+```mermaid
+flowchart LR
+  C["Aktor: Klien"]
+  A["Aktor: Analis"]
+  M["Aktor: Administrator"]
+  O["Aktor: Operator"]
+  subgraph HG["Batas sistem HealthGuard"]
+    LOGIN([Masuk dan kelola profil])
+    CLAIM([Ajukan atau revisi klaim])
+    DRAFT([Simpan dan lanjutkan draf])
+    DOC([Preview dan unduh bukti])
+    ASSIGN([Ambil tugas])
+    REVIEW([Tinjau dan putuskan klaim])
+    MORE([Minta dokumen tambahan])
+    CHAT([Kirim chat dan lampiran])
+    NOTICE([Baca notifikasi])
+    REPORT([Analytics dan ekspor])
+    USERS([CRUD dan undang klien atau analis])
+    CATALOG([Kelola katalog])
+    PAY([Catat pembayaran])
+    DELETE([Tinjau permintaan penghapusan])
+    REQUESTDELETE([Ajukan penghapusan akun])
+    OPS([Provisioning backup dan restore])
+  end
+  C --> LOGIN & CLAIM & DRAFT & DOC & CHAT & NOTICE & REQUESTDELETE
+  A --> LOGIN & ASSIGN & REVIEW & MORE & DOC & CHAT & NOTICE & REPORT & REQUESTDELETE
+  M --> LOGIN & DOC & NOTICE & REPORT & USERS & CATALOG & PAY & DELETE & REQUESTDELETE
+  O --> OPS
+  MORE -. "perluasan saat bukti kurang" .-> REVIEW
+  REVIEW -. "bukti untuk peninjauan" .-> DOC
+```
+
+Koneksi menggambarkan kewenangan peran, bukan berarti seluruh tindakan boleh dilakukan pada setiap klaim. Policy membatasi kepemilikan klien, assignment analis, status klaim, dan keberadaan pembayaran.
+
+### Class diagram domain
+
+```mermaid
+classDiagram
+  class User {
+    int id
+    string role
+    string email
+    bool is_active
+    claims()
+    assignments()
+    isAdmin()
+  }
+  class Claim {
+    string claim_id
+    decimal amount
+    decimal approved_amount
+    ClaimStatus status
+    int assigned_to
+    documents()
+    histories()
+  }
+  class Document {
+    string file_name
+    string mime_type
+    string file_path
+  }
+  class ClaimHistory {
+    string event
+    string from_status
+    string to_status
+    string notes
+  }
+  class ClaimMessage {
+    string body
+  }
+  class ClaimDocumentRequest {
+    string title
+    string instructions
+    string status
+  }
+  class ClaimPayment {
+    decimal amount
+    string status
+    string reference
+  }
+  class ClaimDraft {
+    json data
+  }
+  class Notification {
+    string title
+    bool is_read
+  }
+  class AnalystInvitation {
+    string email
+    string role
+    string token_hash
+    datetime expires_at
+  }
+  class DeletionRequest {
+    string status
+    string review_notes
+  }
+  class Provider {
+    string code
+    string name
+    bool is_active
+  }
+  class ClaimCategory {
+    string name
+    decimal coverage_limit
+    string coverage_rules
+  }
+  User "1" --> "0..*" Claim : pemilik
+  User "0..1" --> "0..*" Claim : assigned analyst
+  Claim "1" --> "0..*" Document : bukti
+  Claim "1" --> "0..*" ClaimHistory : histori
+  Claim "1" --> "0..*" ClaimMessage : percakapan
+  Claim "1" --> "0..*" ClaimDocumentRequest : permintaan
+  Claim "1" --> "0..1" ClaimPayment : pembayaran
+  User "1" --> "0..*" ClaimDraft : draf
+  User "1" --> "0..*" Notification : penerima
+  User "0..1" --> "0..*" ClaimHistory : actor
+  User "0..1" --> "0..*" AnalystInvitation : mengundang
+  User "0..1" --> "0..*" ClaimMessage : pengirim
+  User "0..1" --> "0..*" ClaimDocumentRequest : meminta
+  User "0..1" --> "0..*" ClaimPayment : mencatat
+  ClaimMessage "0..1" --> "0..*" Document : lampiran
+  ClaimDocumentRequest "0..1" --> "0..*" Document : pemenuhan
+  User "0..1" --> "0..*" DeletionRequest : pemohon
+  ClaimCategory ..> Claim : aturan berdasarkan nama jenis
+  Provider ..> Claim : saran nama rumah sakit
+```
+
+`User` mewakili semua peran; client/analyst/admin bukan tiga tabel atau subclass. Nama rumah sakit dan jenis layanan disimpan sebagai nilai pada klaim, bukan relasi foreign key ke katalog. Relasi histori/penghapusan dapat nullable untuk mempertahankan jejak setelah proses retensi. Diagram menampilkan atribut penting; skema lengkap terdapat pada migrasi backend.
+
+Kardinalitas `0..1` berarti opsional dan maksimal satu, sedangkan `0..*` berarti nol atau banyak. `Claim.claim_id` adalah kode publik; foreign key `claim_id` pada tabel anak mengacu ke primary key numerik `claims.id`. Walaupun model menyediakan metode `payments()`, constraint unik database membatasi pembayaran menjadi satu catatan per klaim. Garis putus-putus katalog menunjukkan penggunaan data, bukan foreign key.
+
+### Sequence diagram pengajuan dan keputusan
+
+Semua endpoint relatif pada diagram berada di bawah prefix `/api`. Browser analis digambar langsung berinteraksi dengan API untuk meringkas alur; interaksi sebenarnya tetap melalui portal React.
+
+```mermaid
+sequenceDiagram
+  actor C as Klien
+  participant UI as React portal
+  participant API as Laravel API
+  participant DB as Database
+  participant FS as Private storage
+  actor A as Analis
+  C->>UI: Isi data dan pilih dokumen
+  UI-->>C: Preview lokal foto/PDF
+  C->>UI: Konfirmasi pengajuan
+  UI->>API: POST /claims + bearer
+  API->>API: Validasi dan policy
+  API->>DB: Transaksi klaim Pending, histori, notifikasi
+  API-->>UI: ID klaim
+  loop Setiap berkas belum berhasil
+    UI->>API: POST /claims/id/documents
+    API->>FS: Simpan berkas privat tervalidasi
+    API->>DB: Metadata dan histori upload
+    API-->>UI: Sukses atau error untuk retry
+  end
+  A->>API: POST /claims/id/assign
+  API->>DB: Lock dan assignment atomik
+  API-->>A: Klaim assigned
+  A->>API: GET dokumen/download + bearer
+  API->>API: Periksa hak akses
+  API->>FS: Baca berkas
+  API-->>A: Blob untuk preview inline
+  alt Bukti belum cukup
+    A->>API: POST document-requests
+    API->>DB: Needs Info, histori, notifikasi
+    C->>API: Lengkapi bukti dan PUT klaim
+    API->>DB: Kembali Pending
+  else Keputusan akhir
+    A->>API: PATCH status setelah konfirmasi
+    API->>DB: Status, nominal, histori, notifikasi
+  end
+  C->>UI: Buka Notifikasi
+  UI->>API: POST /notifications/read-all
+  API->>DB: Tandai hanya milik klien sebagai dibaca
+  UI->>API: Muat daftar dan unread-count
+  API-->>UI: Daftar dan badge terbaru
+```
+
+### Sequence diagram CRUD akun
+
+Middleware memastikan role admin sebelum controller dijalankan. Pemeriksaan riwayat dan pembaruan akun dilakukan dalam transaksi; validasi gagal mengembalikan error ke form tanpa menyimpan perubahan parsial.
+
+```mermaid
+sequenceDiagram
+  actor M as Admin
+  participant UI as Administrasi
+  participant API as AdminController
+  participant DB as Database
+  M->>UI: Isi akun client/analyst
+  UI->>API: POST /admin/users
+  API->>API: Middleware admin, validasi, hash password
+  API->>DB: Simpan User
+  API-->>UI: UserResource tanpa secret
+  M->>UI: Edit akun
+  UI->>API: PUT /admin/users/id
+  API->>DB: Lock akun dan periksa riwayat
+  API->>DB: Simpan perubahan; cabut token jika sensitif
+  API-->>UI: Akun terbaru
+  M->>UI: Konfirmasi hapus
+  UI->>API: DELETE /admin/users/id, confirm=true
+  alt Akun admin atau memiliki klaim/penugasan
+    API-->>UI: 403/409; akun tetap ada
+  else Akun tanpa riwayat
+    API->>DB: Hapus token dan akun
+    API-->>UI: 204
+  end
+```
+
+### Object diagram
+
+Snapshot **fiktif**, hanya untuk menjelaskan instance dan hubungan. Bukan data pasien nyata atau seed produksi. Snapshot memperlihatkan klaim setelah persetujuan parsial dan sebelum pembayaran dicatat.
+
+```mermaid
+flowchart LR
+  U["klien17 : User<br/>id = 17<br/>role = client"]
+  A["analis4 : User<br/>id = 4<br/>role = analyst"]
+  C["klaim42 : Claim<br/>claim_id = CLM-2026-042<br/>amount = 1500000.00<br/>approved_amount = 1200000.00<br/>status = Partially Approved"]
+  D["bukti8 : Document<br/>file_name = kuitansi.pdf<br/>mime_type = application/pdf"]
+  H["histori9 : ClaimHistory<br/>event = status_changed<br/>from_status = Pending<br/>to_status = Partially Approved"]
+  N["notif10 : Notification<br/>is_read = false"]
+  U -->|user_id| C
+  A -->|assigned_to| C
+  C --> D
+  C --> H
+  A -->|actor_id| H
+  U -->|penerima| N
+```
+
+Pada snapshot ini, `klaim42.user_id = 17` dan `klaim42.assigned_to = 4`. Bukti dan histori mengacu ke ID database klaim; `histori9.actor_id = 4` menunjukkan analis yang membuat keputusan. Notifikasi dimiliki klien 17. Catatan pembayaran belum ada, sehingga nominal persetujuan belum berarti dana telah ditransfer.
+
+### Deployment diagram
+
+Topologi berikut mengikuti `compose.yaml`. TLS/reverse proxy publik merupakan konfigurasi operator di luar tiga service inti; SMTP/Mailpit bersifat opsional.
+
+```mermaid
+flowchart TB
+  B["Perangkat pengguna<br/>Browser: React SPA"]
+  TLS["Host reverse proxy / TLS<br/>Dikonfigurasi operator untuk akses publik"]
+  subgraph HOST["Host Docker / VM"]
+    PORT["127.0.0.1:8080 default"]
+    subgraph NET["Jaringan internal Docker Compose"]
+      FE["frontend<br/>Nginx :80<br/>Aset hasil Vite dan proxy API"]
+      BE["backend<br/>Apache + PHP / Laravel<br/>Sanctum, policy, transaksi"]
+      DB["db<br/>MySQL 8.4 :3306"]
+      MAIL["mailpit opsional<br/>profil mail-dev"]
+    end
+    VDB[("Volume dbdata")]
+    VS[("Volume storage<br/>Dokumen privat dan foto profil")]
+    VA[("Volume appdata")]
+  end
+  B -->|HTTPS jika dipublikasikan| TLS
+  TLS --> PORT
+  PORT --> FE
+  FE -->|API dan storage yang diizinkan| BE
+  BE --> DB
+  DB --> VDB
+  BE --> VS
+  BE --> VA
+  BE -. email opsional .-> MAIL
+  DEV["GitHub Actions / operator<br/>build, test, deployment"] -.-> HOST
+```
+
+Database tidak dipublikasikan melalui port host pada Compose ini. Dokumen privat disajikan melalui controller yang memeriksa izin, bukan direktori publik Nginx. Foto profil memiliki jalur publik terpisah. Queue dikonfigurasi sinkron; tidak ada service Redis atau worker mandiri pada topologi bawaan. Untuk Azure, Terraform menyediakan infrastruktur opsional, bukan bukti bahwa suatu deployment publik sedang aktif.
+
+Pada pengembangan lokal tanpa Docker, Vite melayani frontend dan `php artisan serve` menjalankan API; SQLite dapat menggantikan MySQL. Pada host Compose lokal, browser dapat langsung mengakses `http://127.0.0.1:8080` tanpa node TLS. Akses publik memerlukan proxy/TLS yang disiapkan operator. Backup perlu mencakup database, dokumen, serta konfigurasi/kunci aplikasi agar data terenkripsi dapat dipulihkan.
 
 ## Arsitektur
 
@@ -395,7 +724,7 @@ VM memakai autentikasi password; SSH dibuka jika `ssh_allowed_cidr` diisi. Boots
 
 | Dokumen | Isi / diagram |
 |---|---|
-| [README root](README.md) | Stakeholder, workflow, state klaim/pembayaran, deployment, sequence pengajuan, CI |
+| [README root](README.md) | Stakeholder, seluruh alur pengguna, use case, class, sequence, object, deployment, state klaim/pembayaran, tools dan CI |
 | [Backend](Health_Guard-backend/README.md) | Setup PHP, lapisan API, ERD, auth, dokumen privat, retensi, command |
 | [Frontend](Health_Guard-frontend/README.md) | Setup Node, route, komponen, aliran data, form/retry dan tes |
 | [API](docs/API.md) | Kontrak endpoint; routes/requests/resources menjadi rujukan implementasi |
@@ -409,3 +738,5 @@ VM memakai autentikasi password; SSH dibuka jika `ssh_allowed_cidr` diisi. Boots
 Untuk kontribusi: pahami role/policy, gunakan migrasi untuk perubahan skema, perbarui tes/dokumentasi terdampak, jalankan pemeriksaan relevan. Pertahankan lima string status API dan jangan memakai fixture demo pada produksi.
 
 Perubahan portal 28 November 2026 dan hasil verifikasinya dilacak di [plan/progres](docs/PLAN-PROGRESS-2026-11-28.md).
+
+Perubahan CRUD, preview inline, tema, notifikasi, dropdown, dan dokumentasi terbaru dilacak di [plan/progres 29 November 2026](docs/PLAN-PROGRESS-2026-11-29.md).

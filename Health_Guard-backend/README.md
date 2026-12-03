@@ -257,7 +257,7 @@ Gunakan `Accept: application/json`; endpoint terlindungi membutuhkan `Authorizat
 | Pembayaran | GET/POST claims/{id}/payment | Write admin, satu catatan, paid lalu settled |
 | Notifikasi | notifications, unread-count, read-all, stream | Hanya notifikasi akun sendiri |
 | Pelaporan | claims/export; analytics | Staf, filter seluruh dataset |
-| Administrasi | admin/users, active, invitations, deletion-requests | Role admin dan guard domain |
+| Administrasi | GET/POST admin/users; GET/PUT/DELETE admin/users/{id}; active, invitations, deletion-requests | CRUD khusus admin untuk klien/analis; perubahan peran/penghapusan diblokir jika ada klaim atau penugasan |
 
 Bentuk respons tidak seragam untuk semua endpoint:
 

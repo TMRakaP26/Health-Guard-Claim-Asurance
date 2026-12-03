@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Claim;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -13,6 +14,22 @@ use Tests\TestCase;
 class ValidationBoundaryTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_claim_dates_follow_jakarta_day_at_utc_midnight_boundary(): void
+    {
+        $this->travelTo(Carbon::parse('2026-11-28 18:00:00', 'UTC'));
+        Sanctum::actingAs(User::factory()->create(['role' => 'client']));
+        $payload = [
+            'client_name' => 'Patient', 'provider_name' => 'Clinic',
+            'type' => 'Outpatient', 'amount' => 100,
+            'patient_date_of_birth' => '2026-11-29', 'service_date' => '2026-11-29',
+        ];
+        $this->postJson('/api/claims', $payload)->assertCreated();
+        $this->postJson('/api/claims', array_replace($payload, [
+            'patient_date_of_birth' => '2026-11-30', 'service_date' => '2026-11-30',
+        ]))->assertUnprocessable()->assertJsonValidationErrors(['patient_date_of_birth', 'service_date']);
+        $this->travelBack();
+    }
 
     public static function registrationCases(): iterable
     {

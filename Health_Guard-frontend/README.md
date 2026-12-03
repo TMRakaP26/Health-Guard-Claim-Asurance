@@ -323,8 +323,10 @@ Scaffold komponen lama dan salinan PHP `_gen` bukan bagian runtime frontend saat
 
 Untuk perubahan UI: gunakan komponen/helper bersama, tambahkan ID/EN, pertahankan validasi API, kelola loading/error/empty, periksa keyboard dan mobile. Sinkronkan tipe/resource ketika kontrak API berubah, lalu jalankan tes yang relevan. Perubahan skema/izin ditangani di backend bersama tes negatifnya.
 
-### Pembaruan portal 28 November 2026
+### Pembaruan portal 28–29 November 2026
 
-Form baru mengisi tanggal lahir dari profil dan menyediakan saran layanan/penyakit dengan input bebas. Detail klaim menampilkan gambar melalui elemen img dan PDF melalui iframe dari Blob API terautentikasi; URL dibersihkan setelah preview ditutup. Persetujuan parsial memakai MoneyInput dan mengirim desimal tanpa pemisah ribuan. Profil menampilkan ID Client/Analyst/User readonly sesuai peran, tanpa input BPJS. Admin dapat mengundang klien/analis dan tidak memiliki menu panduan. Guide.tsx berisi panduan peran terpisah.
+Form baru mengisi tanggal lahir dari profil. Jenis layanan wajib dipilih dari select; rumah sakit dan penyakit memakai dropdown yang menyaring saran sesuai ketikan dan menerima nilai manual. Foto/PDF tampil inline saat file dipilih dan pada detail klaim melalui `DocumentPreview.tsx`. Preview dokumen tersimpan memakai Blob API terautentikasi; URL dibersihkan saat komponen dilepas atau file diganti. Persetujuan parsial memakai MoneyInput dan mengirim desimal tanpa pemisah ribuan. Profil menampilkan ID Client/Analyst/User readonly sesuai peran, tanpa input BPJS. Admin dapat mengundang dan melakukan CRUD klien/analis, tanpa menu panduan. Guide.tsx berisi panduan peran terpisah.
 
 Popup memberi tahu notifikasi baru setelah pemuatan awal, dikelompokkan per polling dan tidak diulang untuk ID yang sama selama sesi Shell. Popup merupakan notifikasi dalam aplikasi, bukan push browser ketika aplikasi ditutup. Form login utama hanya meminta email/password; akun staf dengan 2FA aktif mendapat dialog verifikasi lanjutan.
+
+Halaman Notifikasi memanggil read-all saat dibuka, lalu memuat daftar dan memperbarui badge; kegagalan dapat dicoba ulang. `theme.tsx` menyediakan tombol terang/gelap pada login dan portal, menyimpan preferensi lokal serta menyinkronkannya antartab. Alur seluruh peran dan diagram terbaru tersedia di [README utama](../README.md#alur-lengkap-setiap-pengguna).
