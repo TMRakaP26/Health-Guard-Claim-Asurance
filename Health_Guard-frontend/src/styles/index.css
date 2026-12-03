@@ -79,6 +79,11 @@
   --admin-accent: #dfa437;
   --admin-accent-ink: #1c2419;
   --admin-text-muted: #5b6a62;
+  --admin-on-ink: #ffffff;
+
+  --topbar-bg: rgba(243, 246, 243, 0.92);
+  --admin-topbar-bg: rgba(244, 241, 234, 0.94);
+  --row-hover: #fafcfa;
 
   font-family: var(--font-body);
   color: var(--ink);
@@ -207,14 +212,14 @@ button.primary,
 .button.primary {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 button.primary:hover:not(:disabled),
 .button.primary:hover {
   background: var(--brand-strong);
   border-color: var(--brand-strong);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 button.danger-outline {
@@ -464,6 +469,23 @@ textarea {
   text-decoration: none;
 }
 
+.boot-screen,
+.admin-boot {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 100vh;
+  padding: var(--gutter);
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+.boot-screen h1,
+.admin-boot h1 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
 .main {
   min-width: 0;
   display: flex;
@@ -487,7 +509,7 @@ textarea {
   flex-wrap: wrap;
   min-height: var(--header-height);
   padding: var(--space-3) var(--gutter);
-  background: rgba(243, 246, 243, 0.92);
+  background: var(--topbar-bg);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
@@ -532,7 +554,7 @@ textarea {
 
 .locale-switch button.active {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* --------------------------------------------------------------------------
@@ -896,7 +918,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover td {
-  background: #fafcfa;
+  background: var(--row-hover);
 }
 
 td.num,
@@ -1048,10 +1070,10 @@ dd {
 }
 
 blockquote {
-  border-left: 3px solid #d9a34c;
+  border-left: 3px solid var(--warning);
   margin: var(--space-3) 0;
   padding: var(--space-3) var(--space-4);
-  background: #fffaef;
+  background: var(--warning-bg);
   white-space: pre-wrap;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
@@ -1484,13 +1506,14 @@ dialog.modal::backdrop {
 .admin-primary {
   background: var(--admin-ink);
   border-color: var(--admin-ink);
-  color: #fff;
+  color: var(--admin-on-ink);
 }
 
 .admin-login-card .admin-primary:hover:not(:disabled),
 .admin-primary:hover:not(:disabled) {
-  background: #24352d;
-  border-color: #24352d;
+  background: var(--admin-ink-soft);
+  border-color: var(--admin-ink-soft);
+  color: var(--admin-on-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -1600,7 +1623,7 @@ dialog.modal::backdrop {
   gap: var(--space-4);
   min-height: var(--header-height);
   padding: var(--space-2) var(--gutter);
-  background: rgba(244, 241, 234, 0.94);
+  background: var(--admin-topbar-bg);
   border-bottom: 1px solid var(--admin-line);
   backdrop-filter: blur(10px);
 }
@@ -1906,5 +1929,405 @@ dialog.modal::backdrop {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+}
+/* ==========================================================================
+   Mainline feature layer (auth surfaces, document preview, suggestions,
+   theme toggle) merged onto the HealthGuard design system.
+   ========================================================================== */
+
+/* Mainline cross-portal token names mapped onto the current design tokens so
+   newer components keep one source of colour truth. */
+:root {
+  --text: var(--ink);
+  --background: var(--canvas);
+  --muted-surface: var(--surface-muted);
+  --readonly-surface: var(--surface-muted);
+  --secondary: var(--ink-muted);
+  --accent: var(--brand);
+  --accent-ink: var(--brand-strong);
+  --accent-hover: var(--brand-strong);
+  --link: var(--brand);
+  --on-accent: #ffffff;
+  --button-text: var(--ink);
+  --input-border: var(--border-strong);
+  --selected: var(--brand-soft);
+  --selected-border: var(--border-strong);
+  --positive-text: var(--success);
+  --positive-surface: var(--success-bg);
+  --positive-border: var(--border);
+  --partial-text: var(--info);
+  --partial-surface: var(--info-bg);
+  --partial-border: var(--border);
+  --negative-text: var(--danger);
+  --negative-surface: var(--danger-bg);
+  --negative-border: var(--border);
+  --warning-text: var(--warning);
+  --warning-surface: var(--warning-bg);
+  --warning-border: var(--border);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  /* Filled controls use a light accent, so their label must be dark. */
+  --on-accent: #07130f;
+  --canvas: #0f1613;
+  --surface: #16201c;
+  --surface-muted: #1b2621;
+  --ink: #e7efe9;
+  --ink-soft: #c3d2c8;
+  --ink-muted: #9aab9f;
+  --border: #2a3a33;
+  --border-strong: #3d5147;
+  --brand: #63c8a8;
+  --brand-strong: #9adfc7;
+  --brand-soft: #1c3730;
+  --focus: #e2b757;
+  --success: #9fe3b9;
+  --success-bg: #17362b;
+  --warning: #f0cf8b;
+  --warning-bg: #3a3020;
+  --danger: #ffc0bb;
+  --danger-bg: #422a2a;
+  --info: #a6c9f2;
+  --info-bg: #1e2f42;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --ring: 0 0 0 3px rgba(226, 183, 87, 0.35);
+
+  --admin-canvas: #12140f;
+  --admin-surface: #1a1d16;
+  --admin-ink: #f2ece0;
+  --admin-ink-soft: #d7cdb8;
+  --admin-line: #33362a;
+  --admin-accent: #e6b458;
+  --admin-accent-ink: #1c2419;
+  --admin-text-muted: #a9b1a2;
+  --admin-on-ink: #10140f;
+  --topbar-bg: rgba(15, 22, 19, 0.92);
+  --admin-topbar-bg: rgba(18, 20, 15, 0.94);
+  --row-hover: #1b2621;
+}
+
+/* Auth surface additions used by the richer sign-in / registration layout. */
+.auth-art .auth-intro-title,
+.auth-intro-title {
+  max-width: 14ch;
+  margin: var(--space-2) 0 var(--space-4);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 4.6vw, 3.4rem);
+  line-height: var(--leading-tight);
+  color: #fff;
+}
+
+.auth-illustration {
+  width: min(100%, 360px);
+  align-self: center;
+  margin-top: var(--space-6);
+}
+
+.auth-toolbar {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.auth-toolbar .language {
+  margin-bottom: 0;
+  gap: var(--space-2);
+}
+
+.auth-section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.auth-section + .auth-section {
+  margin-top: var(--space-6);
+}
+
+.auth-section legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  margin-bottom: var(--space-3);
+  padding: 0;
+  color: var(--brand-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.auth-section legend::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.auth-section .hint {
+  margin: 0;
+}
+
+.auth-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
+  row-gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.auth-field-row > .field {
+  margin-bottom: 0;
+}
+
+input.account-id,
+input[readonly] {
+  background: var(--surface-muted);
+  color: var(--ink-muted);
+  cursor: default;
+}
+
+.selected-documents {
+  list-style: none;
+  padding: 0;
+}
+
+.selected-documents > li {
+  margin-bottom: var(--space-6);
+  overflow-wrap: anywhere;
+}
+
+/* Private document preview used by claim detail and the upload form. */
+.document-preview {
+  min-width: 0;
+  padding: var(--space-4);
+  margin: var(--space-4) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.document-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+
+.document-preview-header strong {
+  overflow-wrap: anywhere;
+}
+
+.document-preview-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  max-height: min(480px, 65vh);
+  object-fit: contain;
+  margin: var(--space-2) auto;
+  border-radius: var(--radius-sm);
+}
+
+.document-preview-pdf {
+  display: block;
+  width: 100%;
+  height: 480px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  margin: var(--space-2) 0;
+}
+
+.document-preview > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+/* Catalog suggestions inside claim forms. */
+.suggestion-field {
+  position: relative;
+}
+
+.suggestion-menu {
+  position: absolute;
+  z-index: 10;
+  inset: 100% 0 auto;
+  margin-top: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+
+.suggestion-menu [role="option"] {
+  padding: var(--space-3);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.suggestion-menu [role="option"]:hover,
+.suggestion-menu [aria-selected="true"] {
+  color: var(--brand-strong);
+  background: var(--brand-soft);
+}
+
+.suggestion-menu p {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* Account editor (client portal administration is handled by /admin, but the
+   classes stay available for any embedded editor surface). */
+.account-editor {
+  margin: var(--space-6) 0;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.account-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+}
+
+.account-actions button {
+  margin: 0 var(--space-2) var(--space-2) 0;
+}
+
+/* Light / dark switch. */
+.theme-toggle {
+  width: 72px;
+  min-width: 72px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  flex: 0 0 auto;
+}
+
+.theme-toggle:hover:not(:disabled) {
+  background: transparent;
+}
+
+.theme-toggle-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 72px;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.theme-toggle:hover .theme-toggle-track {
+  border-color: var(--border-strong);
+  background: var(--brand-soft);
+}
+
+.theme-toggle-thumb {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: 3px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(16 24 32 / 22%);
+  transition:
+    transform 200ms ease,
+    background-color 200ms ease;
+}
+
+.theme-toggle[aria-pressed="true"] .theme-toggle-thumb {
+  transform: translateX(38px);
+  background: var(--brand);
+}
+
+.theme-toggle-icon {
+  position: relative;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  color: var(--ink-muted);
+  transition: color 200ms ease;
+}
+
+.theme-toggle[aria-pressed="false"] .theme-toggle-sun {
+  color: var(--warning);
+}
+
+.theme-toggle[aria-pressed="true"] .theme-toggle-moon {
+  color: #ffffff;
+}
+
+.theme-toggle[aria-pressed="true"] .theme-toggle-track {
+  border-color: var(--border-strong);
+  background: var(--brand-soft);
+}
+
+.auth-toolbar .theme-toggle {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 850px) {
+  .auth-art .auth-intro-title,
+  .auth-intro-title {
+    margin: var(--space-2) 0 0;
+    font-size: 1.9rem;
+  }
+
+  .auth-illustration {
+    width: 96px;
+    margin: 0;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-field-row,
+  .account-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-editor {
+    padding: var(--space-4);
+  }
+
+  .document-preview {
+    padding: var(--space-3);
+  }
+
+  .document-preview-pdf {
+    height: 360px;
   }
 }

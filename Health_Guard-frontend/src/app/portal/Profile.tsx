@@ -33,11 +33,34 @@ export function Profile() {
   return (
     <>
       <h1>{t("Profil & keamanan", "Profile & security")}</h1>
-      <p>
-        <strong>{t("ID Client", "Client ID")}:</strong>{" "}
-        {user.client_id ||
-          (user.id ? "CL-" + String(user.id).padStart(6, "0") : "—")}
-      </p>
+      <Field
+        label={
+          user.role === "client"
+            ? t("ID Client", "Client ID")
+            : user.role === "analyst"
+              ? t("ID Analyst", "Analyst ID")
+              : t("ID User", "User ID")
+        }
+      >
+        <input
+          className="account-id"
+          readOnly
+          aria-readonly="true"
+          value={
+            user.role === "client"
+              ? user.client_id || "CL-" + String(user.id).padStart(6, "0")
+              : user.role === "analyst"
+                ? user.analyst_id || "AN-" + String(user.id).padStart(6, "0")
+                : user.user_id || "USR-" + String(user.id).padStart(6, "0")
+          }
+        />
+        <small>
+          {t(
+            "ID dibuat otomatis dan tidak dapat diedit.",
+            "This ID is generated automatically and cannot be edited.",
+          )}
+        </small>
+      </Field>
       <Feedback error={action.error} />
       <section className="panel">
         <h2>{t("Data pribadi", "Personal details")}</h2>
@@ -59,7 +82,6 @@ export function Profile() {
                 "username",
                 "phone",
                 "date_of_birth",
-                "bpjs_number",
                 "address",
               ] as const
             ).map((key) => (
@@ -72,7 +94,6 @@ export function Profile() {
                     username: "Username",
                     phone: t("Telepon", "Phone"),
                     date_of_birth: t("Tanggal lahir", "Date of birth"),
-                    bpjs_number: "BPJS",
                     address: t("Alamat", "Address"),
                   }[key]
                 }

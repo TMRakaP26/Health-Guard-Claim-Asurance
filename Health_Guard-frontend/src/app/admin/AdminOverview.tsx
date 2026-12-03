@@ -60,7 +60,7 @@ export function AdminOverview() {
               {data.claims.by_status.length === 0 ? (
                 <EmptyState title={t("Belum ada klaim.", "No claims yet.")} />
               ) : (
-                <div className="table-wrap">
+                <div className="table-wrap" tabIndex={0}>
                   <table>
                     <thead>
                       <tr>
@@ -121,7 +121,7 @@ export function AdminOverview() {
             {data.recent_claims.length === 0 ? (
               <EmptyState title={t("Belum ada klaim.", "No claims yet.")} />
             ) : (
-              <div className="table-wrap">
+              <div className="table-wrap" tabIndex={0}>
                 <table>
                   <thead>
                     <tr>

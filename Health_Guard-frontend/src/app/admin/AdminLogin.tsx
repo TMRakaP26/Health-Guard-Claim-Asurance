@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { useLocale } from "../portal/locale";
 import { Field, Feedback, formValues, useAction } from "../portal/shared";
+import { ThemeToggle } from "../portal/theme";
 import { useAdminAuth } from "../state/AdminAuthContext";
 
 function safeNext(value: string | null) {
@@ -58,6 +59,8 @@ export function AdminLogin() {
       </section>
 
       <section className="admin-login-card">
+        <div className="auth-toolbar">
+          <ThemeToggle />
         <div
           className="locale-switch"
           role="group"
@@ -79,6 +82,7 @@ export function AdminLogin() {
           >
             EN
           </button>
+        </div>
         </div>
         <h2>{t("Masuk ke portal administrator", "Sign in to the administrator portal")}</h2>
         <p className="hint">

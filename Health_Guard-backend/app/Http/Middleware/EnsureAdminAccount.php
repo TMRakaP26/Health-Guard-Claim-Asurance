@@ -9,8 +9,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The `admin` guard is provider-scoped to AdminAccount, but this middleware
- * makes the boundary explicit: a normal User token can never satisfy it, and a
- * deactivated administrator loses access immediately.
+ * makes the boundary explicit: a normal User token can never satisfy it and a
+ * deactivated administrator loses access immediately. Administrator tokens
+ * additionally carry a short absolute `expires_at` that Sanctum enforces.
  */
 class EnsureAdminAccount
 {

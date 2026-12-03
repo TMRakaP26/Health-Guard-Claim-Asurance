@@ -12,5 +12,8 @@ return [
     ],
     'retention_days' => (int) env('RETENTION_DAYS', 0),
     'sla_hours' => (int) env('CLAIM_SLA_HOURS', 72),
+    // Absolute lifetime of an administrator bearer token. Kept short because
+    // the administrator session lives in browser storage (see docs/QA.md).
+    'admin_session_minutes' => (int) env('ADMIN_SESSION_MINUTES', 120),
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 ];

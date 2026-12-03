@@ -23,6 +23,7 @@ use App\Services\NotificationService;
 use App\Services\RetentionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
@@ -30,10 +31,16 @@ use Illuminate\Validation\Rule;
  * There is no generic table browser, raw SQL, credential display or document
  * download here: every action maps to a named endpoint that validates input,
  * respects domain workflows and writes an audit event.
+ *
+ * Every mutating endpoint commits the change and its audit record in the same
+ * database transaction. A failed audit insert rolls the mutation back, so the
+ * audit trail can never disagree with the data.
  */
 class AdminPortalController extends Controller
 {
     private const MAX_PER_PAGE = 100;
+
+    private const USER_FIELDS = ['name', 'email', 'role', 'phone', 'address', 'date_of_birth', 'is_active'];
 
     public function overview(Request $request)
     {
@@ -108,43 +115,151 @@ class AdminPortalController extends Controller
         ]))->header('Cache-Control', 'no-store');
     }
 
+    /** Create a normal Client or Analyst account. Never an administrator. */
+    public function storeUser(Request $request, AdminAuditService $audit)
+    {
+        $this->normaliseEmail($request);
+        $data = $request->validate($this->userRules());
+        unset($data['password_confirmation']);
+
+        $user = DB::transaction(function () use ($data, $request, $audit) {
+            $user = User::create($data);
+            $audit->record($request->user(), 'user.created', 'user', $user->id, 'success',
+                $user->only(self::USER_FIELDS), $request);
+
+            return $user;
+        }, 5);
+
+        return response()->json((new UserResource($user))->resolve(), 201)
+            ->header('Cache-Control', 'no-store');
+    }
+
+    /** Full profile edit. Role changes are refused once the account owns history. */
+    public function saveUser(Request $request, int $id, AdminAuditService $audit)
+    {
+        $this->normaliseEmail($request);
+        $user = User::whereIn('role', ['client', 'analyst'])->findOrFail($id);
+        $data = $request->validate($this->userRules($user));
+        unset($data['password_confirmation']);
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+        $before = $user->only(self::USER_FIELDS);
+
+        $user = DB::transaction(function () use ($id, $data, $before, $request, $audit) {
+            $locked = User::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($locked->role, ['client', 'analyst'], true), 403,
+                'Administrator accounts cannot be edited here.');
+
+            $roleChanged = $data['role'] !== $locked->role;
+            abort_if($roleChanged && ($locked->claims()->exists() || $locked->assignments()->exists()), 409,
+                'Peran akun dengan riwayat klaim atau penugasan tidak dapat diubah.');
+
+            $emailChanged = $data['email'] !== $locked->email;
+            $revoke = isset($data['password']) || ! $data['is_active'] || $roleChanged || $emailChanged;
+            $locked->fill($data);
+            if ($emailChanged) {
+                // email_verified_at is guarded against mass assignment.
+                $locked->email_verified_at = null;
+            }
+            $locked->save();
+            if ($revoke) {
+                $locked->tokens()->delete();
+            }
+            $audit->record($request->user(), 'user.updated', 'user', $locked->id, 'success', [
+                'before' => $before,
+                'after' => $locked->only(self::USER_FIELDS),
+                'sessions_revoked' => $revoke,
+            ], $request);
+
+            return $locked->fresh();
+        }, 5);
+
+        return response()->json((new UserResource($user))->resolve());
+    }
+
+    /** Quick access toggle used by the user list. */
     public function updateUser(Request $request, int $id, AdminAuditService $audit)
     {
         $data = $request->validate(['is_active' => 'required|boolean']);
         $user = User::whereIn('role', ['client', 'analyst'])->findOrFail($id);
         $before = (bool) $user->is_active;
-        DB::transaction(function () use ($user, $data) {
-            $user->update(['is_active' => $data['is_active']]);
-            if (! $data['is_active']) {
-                $user->tokens()->delete();
-            }
-        });
-        $audit->record($request->user(), 'user.access_updated', 'user', $user->id, 'success',
-            ['is_active' => ['from' => $before, 'to' => (bool) $data['is_active']]], $request);
 
-        return response()->json((new UserResource($user->fresh()))->resolve());
+        $user = DB::transaction(function () use ($user, $data, $before, $request, $audit) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked->update(['is_active' => $data['is_active']]);
+            if (! $data['is_active']) {
+                $locked->tokens()->delete();
+            }
+            $audit->record($request->user(), 'user.access_updated', 'user', $locked->id, 'success',
+                ['is_active' => ['from' => $before, 'to' => (bool) $data['is_active']]], $request);
+
+            return $locked->fresh();
+        }, 5);
+
+        return response()->json((new UserResource($user))->resolve());
+    }
+
+    /**
+     * Reference-safe deletion. Accounts owning claims or assignments must be
+     * deactivated (or go through the retention workflow) instead of cascading.
+     */
+    public function destroyUser(Request $request, int $id, AdminAuditService $audit)
+    {
+        $request->validate(['confirm' => 'required|accepted']);
+
+        DB::transaction(function () use ($id, $request, $audit) {
+            $user = User::whereKey($id)->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($user->role, ['client', 'analyst'], true), 403,
+                'Administrator accounts cannot be deleted here.');
+            abort_if($user->claims()->exists() || $user->assignments()->exists(), 409,
+                'Akun memiliki riwayat klaim atau penugasan. Nonaktifkan akun, atau gunakan alur permintaan penghapusan sesuai kebijakan retensi.');
+            if ($user->profile_photo && Storage::disk('public')->exists($user->profile_photo)
+                && ! Storage::disk('public')->delete($user->profile_photo)) {
+                throw new \RuntimeException('Photo deletion failed; account retained for retry.');
+            }
+            $audit->record($request->user(), 'user.deleted', 'user', $user->id, 'success',
+                ['email' => $user->email, 'role' => $user->role], $request);
+            $user->tokens()->delete();
+            $user->delete();
+        }, 5);
+
+        return response()->noContent();
     }
 
     public function invite(Request $request, AdminAuditService $audit, MailService $mail)
     {
+        $this->normaliseEmail($request);
         $data = $request->validate([
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email'), Rule::unique('admin_accounts', 'email')],
+            'role' => 'required|in:client,analyst',
         ]);
         $email = strtolower($data['email']);
         $token = bin2hex(random_bytes(32));
-        $invite = AnalystInvitation::create([
-            'email' => $email,
-            'token_hash' => hash('sha256', $token),
-            'invited_by_admin_id' => $request->user()->id,
-            'expires_at' => now()->addDay(),
-        ]);
+
+        $invite = DB::transaction(function () use ($request, $audit, $email, $token, $data) {
+            $invite = AnalystInvitation::create([
+                'email' => $email,
+                'role' => $data['role'],
+                'token_hash' => hash('sha256', $token),
+                'invited_by_admin_id' => $request->user()->id,
+                'expires_at' => now()->addDay(),
+            ]);
+            $audit->record($request->user(), 'analyst.invited', 'analyst_invitation', $invite->id, 'success',
+                ['email' => $email, 'role' => $data['role']], $request);
+
+            return $invite;
+        }, 5);
+
+        // Mail is sent after commit so a slow SMTP server never holds the
+        // transaction (and its locks) open.
         $url = rtrim(config('healthguard.frontend_url'), '/').'/accept-invitation?token='.$token;
         if ($mail->available()) {
-            $mail->send($email, 'HealthGuard analyst invitation', "An administrator invited you to HealthGuard. This link expires in 24 hours:\n".$url);
+            $mail->send($email, 'HealthGuard '.$data['role'].' invitation',
+                "An administrator invited you to HealthGuard. This link expires in 24 hours:\n".$url);
         }
-        $audit->record($request->user(), 'analyst.invited', 'analyst_invitation', $invite->id, 'success', ['email' => $email], $request);
 
-        return response()->json(['id' => $invite->id, 'email' => $email, 'expires_at' => $invite->expires_at, 'invitation_url' => $url], 201)
+        return response()->json(['id' => $invite->id, 'email' => $email, 'role' => $invite->role, 'expires_at' => $invite->expires_at, 'invitation_url' => $url], 201)
             ->header('Cache-Control', 'no-store');
     }
 
@@ -254,7 +369,7 @@ class AdminPortalController extends Controller
             'reference' => 'required|string|max:100',
             'paid_at' => 'required|date|before_or_equal:now',
         ]);
-        $payment = DB::transaction(function () use ($request, $claimId, $data, $history, $notifications) {
+        $payment = DB::transaction(function () use ($request, $claimId, $data, $history, $notifications, $audit) {
             $claim = Claim::where('claim_id', $claimId)->lockForUpdate()->firstOrFail();
             abort_unless(in_array($claim->status->value, [ClaimStatus::Approved->value, ClaimStatus::PartiallyApproved->value], true), 409, 'Claim must be approved before recording payment.');
             abort_if((float) $data['amount'] > (float) $claim->approved_amount, 422, 'Payment exceeds approved amount.');
@@ -270,11 +385,11 @@ class AdminPortalController extends Controller
             $history->record($claim, $request->user(), 'payment_'.$data['status'], $claim->status->value, $claim->status->value,
                 metadata: ['payment_id' => $payment->id, 'amount' => $payment->amount, 'reference' => $payment->reference]);
             $notifications->send($claim->user, $claim, 'payment_updated', 'Payment record updated', 'A reimbursement record has been updated.');
+            $audit->record($request->user(), 'payment.'.$data['status'], 'claim_payment', $payment->id, 'success',
+                ['claim' => $claimId, 'amount' => $payment->amount], $request);
 
             return $payment;
         }, 5);
-        $audit->record($request->user(), 'payment.'.$data['status'], 'claim_payment', $payment->id, 'success',
-            ['claim' => $claimId, 'amount' => $payment->amount], $request);
 
         return response()->json($payment);
     }
@@ -290,8 +405,13 @@ class AdminPortalController extends Controller
     public function storeCatalog(Request $request, string $kind, AdminAuditService $audit)
     {
         $model = $this->catalogModel($kind);
-        $item = $model::create($this->catalogData($request, $kind));
-        $audit->record($request->user(), 'catalog.created', $kind, $item->id, 'success', ['code' => $item->code], $request);
+        $item = DB::transaction(function () use ($model, $request, $kind, $audit) {
+            $item = $model::create($this->catalogData($request, $kind));
+            $audit->record($request->user(), 'catalog.created', $kind, $item->id, 'success',
+                ['code' => $item->code, 'name' => $item->name, 'is_active' => (bool) $item->is_active], $request);
+
+            return $item;
+        }, 5);
 
         return response()->json($item, 201);
     }
@@ -299,25 +419,32 @@ class AdminPortalController extends Controller
     public function updateCatalog(Request $request, string $kind, int $id, AdminAuditService $audit)
     {
         $model = $this->catalogModel($kind);
-        $item = $model::findOrFail($id);
-        $before = $item->only(['name', 'code', 'is_active']);
-        $item->update($this->catalogData($request, $kind, $item->id));
-        $audit->record($request->user(), 'catalog.updated', $kind, $item->id, 'success',
-            ['before' => $before, 'after' => $item->only(['name', 'code', 'is_active'])], $request);
+        $item = DB::transaction(function () use ($model, $id, $request, $kind, $audit) {
+            $item = $model::whereKey($id)->lockForUpdate()->firstOrFail();
+            $before = $item->only(['name', 'code', 'is_active']);
+            $item->update($this->catalogData($request, $kind, $item->id));
+            $audit->record($request->user(), 'catalog.updated', $kind, $item->id, 'success',
+                ['before' => $before, 'after' => $item->only(['name', 'code', 'is_active'])], $request);
 
-        return response()->json($item->fresh());
+            return $item->fresh();
+        }, 5);
+
+        return response()->json($item);
     }
 
     public function destroyCatalog(Request $request, string $kind, int $id, AdminAuditService $audit)
     {
         $model = $this->catalogModel($kind);
-        $item = $model::findOrFail($id);
-        $inUse = $kind === 'providers'
-            ? Claim::where('provider_name', $item->name)->exists()
-            : Claim::where('type', $item->name)->exists();
-        abort_if($inUse, 409, 'This catalog entry is referenced by existing claims. Deactivate it instead.');
-        $item->delete();
-        $audit->record($request->user(), 'catalog.deleted', $kind, $id, 'success', ['code' => $item->code], $request);
+        DB::transaction(function () use ($model, $kind, $id, $request, $audit) {
+            $item = $model::whereKey($id)->lockForUpdate()->firstOrFail();
+            $inUse = $kind === 'providers'
+                ? Claim::where('provider_name', $item->name)->exists()
+                : Claim::where('type', $item->name)->exists();
+            abort_if($inUse, 409, 'This catalog entry is referenced by existing claims. Deactivate it instead.');
+            $audit->record($request->user(), 'catalog.deleted', $kind, $id, 'success',
+                ['code' => $item->code, 'name' => $item->name], $request);
+            $item->delete();
+        }, 5);
 
         return response()->json(['message' => 'Catalog entry deleted.']);
     }
@@ -374,9 +501,13 @@ class AdminPortalController extends Controller
             'review_notes' => 'required|string|max:2000',
             'confirm' => 'required|accepted',
         ]);
-        $item = $retention->review($id, $data);
-        $audit->record($request->user(), 'retention.'.$data['status'], 'deletion_request', $id, 'success',
-            ['review_notes' => $data['review_notes']], $request);
+        $item = DB::transaction(function () use ($retention, $id, $data, $request, $audit) {
+            $item = $retention->review($id, $data);
+            $audit->record($request->user(), 'retention.'.$data['status'], 'deletion_request', $id, 'success',
+                ['review_notes' => $data['review_notes']], $request);
+
+            return $item;
+        }, 5);
 
         return response()->json($item);
     }
@@ -393,6 +524,36 @@ class AdminPortalController extends Controller
             'features' => $features,
             'note' => 'Configuration is read-only in the portal; change it through environment variables and redeploy.',
         ])->header('Cache-Control', 'no-store');
+    }
+
+    private function normaliseEmail(Request $request): void
+    {
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => strtolower(trim($request->input('email')))]);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function userRules(?User $user = null): array
+    {
+        $email = ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)];
+        // An administrator identity can never be duplicated by an account
+        // edit, but a converted legacy row may already share the administrator
+        // email: only a *changed* address is checked against admin_accounts.
+        if (! $user || $user->email !== request()->input('email')) {
+            $email[] = Rule::unique('admin_accounts', 'email');
+        }
+
+        return [
+            'name' => 'required|string|max:255',
+            'email' => $email,
+            'role' => 'required|in:client,analyst',
+            'password' => [$user ? 'nullable' : 'required', 'string', 'min:8', 'max:128', 'confirmed'],
+            'phone' => 'nullable|string|max:30',
+            'address' => 'nullable|string|max:1000',
+            'date_of_birth' => 'nullable|date_format:Y-m-d|before_or_equal:today',
+            'is_active' => 'required|boolean',
+        ];
     }
 
     private function claimSummary(Claim $claim): array

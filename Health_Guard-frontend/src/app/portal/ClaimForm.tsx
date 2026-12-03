@@ -1,3 +1,5 @@
+import { LocalDocumentPreview } from "./DocumentPreview";
+import { SuggestionInput } from "./SuggestionInput";
 import { Dialog } from "./Dialog";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -116,6 +118,18 @@ export function ClaimForm() {
   const action = useAction();
   const catalog = useQuery<Catalog>("/catalog");
   const claim = useQuery<Claim>(id ? "/claims/" + id : null);
+  const serviceOptions = [
+    ...new Set([
+      ...(catalog.data?.categories.map((category) => category.name) || []),
+      "Rawat jalan",
+      "Rawat inap",
+      "Gawat darurat",
+      "Pemeriksaan laboratorium",
+      "Pemeriksaan radiologi",
+      "Perawatan gigi",
+      "Fisioterapi",
+    ]),
+  ];
   const drafts = useQuery<Draft[]>(params.get("draft") ? "/drafts" : null);
   // Local calendar date: toISOString() would shift the day in some time zones.
   const today = new Date().toLocaleDateString("en-CA");
@@ -129,6 +143,16 @@ export function ClaimForm() {
     service_date: id ? "" : today,
   }));
   const [step, setStep] = useState(1);
+  const patientEdited = useRef(false);
+  useEffect(() => {
+    if (id || params.get("draft") || patientEdited.current) return;
+    setData((old) => ({
+      ...old,
+      client_name: old.client_name || user?.name || "",
+      patient_date_of_birth:
+        old.patient_date_of_birth || user?.date_of_birth || "",
+    }));
+  }, [id, params, user?.name, user?.date_of_birth]);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const previousStep = useRef(step);
   useEffect(() => {
@@ -184,6 +208,8 @@ export function ClaimForm() {
     return () => window.removeEventListener("beforeunload", before);
   }, [dirty]);
   function change(key: keyof ClaimInput, value: string) {
+    if (key === "patient_date_of_birth" || key === "client_name")
+      patientEdited.current = true;
     setData((old) => ({ ...old, [key]: value }));
     setDirty(true);
   }
@@ -310,7 +336,9 @@ export function ClaimForm() {
         onSubmit={(e) => {
           e.preventDefault();
           const invalid = Array.from(
-            e.currentTarget.querySelectorAll<HTMLInputElement>("input:invalid"),
+            e.currentTarget.querySelectorAll<
+              HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+            >("input:invalid, select:invalid, textarea:invalid"),
           );
           setFieldErrors(
             Object.fromEntries(
@@ -323,9 +351,9 @@ export function ClaimForm() {
                 `${input.getAttribute("aria-label") || input.labels?.[0]?.querySelector(":scope > span")?.textContent?.trim() || t("Kolom", "Field")}: ${input.validationMessage}`,
             ),
           );
-          for (const input of e.currentTarget.querySelectorAll<HTMLInputElement>(
-            "input",
-          )) {
+          for (const input of e.currentTarget.querySelectorAll<
+            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+          >("input, select, textarea")) {
             input.setAttribute("aria-invalid", String(!input.validity.valid));
           }
           if (invalid.length) {
@@ -421,65 +449,81 @@ export function ClaimForm() {
           {step === 2 && (
             <>
               <Field label={t("Rumah sakit", "Hospital")}>
-                <input
+                <SuggestionInput
                   required
-                  list="providers"
                   maxLength={255}
-                  value={data.provider_name}
                   name="provider_name"
+                  value={data.provider_name}
+                  aria-label={t("Rumah sakit", "Hospital")}
                   aria-describedby="provider_name-error"
-                  onChange={(e) => change("provider_name", e.target.value)}
+                  options={
+                    catalog.data?.providers.map((provider) => provider.name) ||
+                    []
+                  }
+                  onValueChange={(value) => change("provider_name", value)}
                 />
                 <span id="provider_name-error">
                   {fieldErrors.provider_name}
                 </span>
-                <datalist id="providers">
-                  {catalog.data?.providers.map((p) => (
-                    <option key={p.id} value={p.name} />
-                  ))}
-                </datalist>
               </Field>
               <Field label={t("Penyakit", "Disease")}>
-                <input
+                <SuggestionInput
                   required
                   maxLength={255}
-                  value={data.disease_name}
                   name="disease_name"
+                  value={data.disease_name}
                   aria-label={t("Penyakit", "Disease")}
                   aria-describedby="disease_name-error disease_name-hint"
-                  onChange={(e) => change("disease_name", e.target.value)}
+                  options={[
+                    "Influenza",
+                    "Demam berdarah",
+                    "Demam tifoid",
+                    "Hipertensi",
+                    "Diabetes melitus",
+                    "Gastritis",
+                    "ISPA",
+                    "Asma",
+                  ]}
+                  onValueChange={(value) => change("disease_name", value)}
                 />
                 <span id="disease_name-error">{fieldErrors.disease_name}</span>
                 <small id="disease_name-hint">
                   {t(
-                    "Nama penyakit atau diagnosis yang tercantum pada dokumen.",
-                    "The disease or diagnosis stated in the documents.",
+                    "Pilih saran atau ketik diagnosis sesuai dokumen Anda.",
+                    "Choose a suggestion or enter the diagnosis from your documents.",
                   )}
                 </small>
               </Field>
               <Field label={t("Jenis layanan", "Service type")}>
-                <input
+                <select
                   required
-                  list="categories"
-                  maxLength={255}
-                  value={data.type}
                   name="type"
+                  value={serviceOptions.includes(data.type) ? data.type : ""}
                   aria-label={t("Jenis layanan", "Service type")}
                   aria-describedby="type-error type-hint"
-                  onChange={(e) => change("type", e.target.value)}
-                />
+                  onChange={(event) => change("type", event.target.value)}
+                >
+                  <option value="" disabled>
+                    {t("Pilih jenis layanan", "Choose a service type")}
+                  </option>
+                  {serviceOptions.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
                 <span id="type-error">{fieldErrors.type}</span>
                 <small id="type-hint">
-                  {t(
-                    "Kategori layanan lama tetap disimpan terpisah dari penyakit.",
-                    "The legacy service category is kept separate from the disease.",
-                  )}
+                  {data.type && !serviceOptions.includes(data.type)
+                    ? t(
+                        "Jenis layanan sebelumnya tidak tersedia. Pilih salah satu layanan dari daftar.",
+                        "The previous service type is unavailable. Choose a service from the list.",
+                      )
+                    : t(
+                        "Pilih salah satu jenis layanan yang tersedia",
+                        "Choose one of the available service types",
+                      )}
                 </small>
-                <datalist id="categories">
-                  {catalog.data?.categories.map((p) => (
-                    <option key={p.id} value={p.name} />
-                  ))}
-                </datalist>
               </Field>
               {catalog.data?.categories
                 .filter((c) => c.name === data.type)
@@ -616,10 +660,14 @@ export function ClaimForm() {
           )}
         </fieldset>
         {step >= 3 && (
-          <ul aria-label={t("Dokumen dipilih", "Selected documents")}>
+          <ul
+            className="selected-documents"
+            aria-label={t("Dokumen dipilih", "Selected documents")}
+          >
             {files.map((file) => (
               <li key={fileKey(file)}>
                 {file.name} ({Math.ceil(file.size / 1024)} KB)
+                <LocalDocumentPreview file={file} />
                 {uploaded.includes(fileKey(file)) ? (
                   <span role="status"> — {t("Terunggah", "Uploaded")}</span>
                 ) : (
@@ -664,7 +712,7 @@ export function ClaimForm() {
           )}
           <button
             className="primary"
-            disabled={action.busy || (!!id && claim.loading)}
+            disabled={action.busy || catalog.loading || (!!id && claim.loading)}
           >
             {step < 4
               ? t("Lanjut", "Continue")

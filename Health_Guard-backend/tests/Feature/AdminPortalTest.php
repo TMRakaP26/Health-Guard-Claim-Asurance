@@ -60,14 +60,33 @@ class AdminPortalTest extends TestCase
     public function test_legacy_admin_conversion_is_explicit_and_singleton(): void
     {
         $legacy = User::factory()->create(['email' => 'legacy@example.test', 'role' => 'admin']);
+        $legacy->createToken('legacy-session');
 
         $this->artisan('healthguard:admin:migrate-legacy')->assertFailed();
         $this->assertSame(0, AdminAccount::count());
+        $this->assertTrue($legacy->fresh()->is_active);
 
         $this->artisan('healthguard:admin:migrate-legacy', ['--user' => $legacy->id])->assertSuccessful();
         $this->assertSame(1, AdminAccount::count());
         $this->assertSame('legacy@example.test', AdminAccount::first()->email);
+
+        // The legacy row is kept for its foreign-key relationships, but it is
+        // demoted to the least-privileged role, disabled and de-tokened.
         $this->assertSame('client', $legacy->fresh()->role);
+        $this->assertFalse($legacy->fresh()->is_active);
+        $this->assertSame(0, $legacy->tokens()->count());
+
+        // Old credentials cannot authenticate through the normal portal...
+        $this->postJson('/api/login', ['email' => 'legacy@example.test', 'password' => 'password'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        // ...while the transferred identity can sign in to the admin portal.
+        $token = $this->postJson('/api/admin/login', ['email' => 'legacy@example.test', 'password' => 'password'])
+            ->assertOk()->json('token');
+        $this->getJson('/api/admin/me', ['Authorization' => 'Bearer '.$token])->assertOk()
+            ->assertJsonPath('email', 'legacy@example.test');
+        $this->getJson('/api/claims', ['Authorization' => 'Bearer '.$token])->assertUnauthorized();
 
         $this->artisan('healthguard:admin:migrate-legacy', ['--user' => $legacy->id])->assertFailed();
         $this->assertSame(1, AdminAccount::count());
@@ -84,6 +103,13 @@ class AdminPortalTest extends TestCase
             ->assertOk()->assertJsonStructure(['admin' => ['id', 'email', 'role'], 'token'])->json('token');
         $this->assertArrayNotHasKey('password', $this->postJson('/api/admin/me', [], ['Authorization' => 'Bearer '.$token])->json());
         $this->assertNotNull($admin->fresh()->last_login_at);
+
+        // An expired administrator token is rejected by the guard.
+        Auth::forgetGuards();
+        $expired = $admin->createToken('expired-admin', ['admin'], now()->subMinute())->plainTextToken;
+        $this->getJson('/api/admin/me', ['Authorization' => 'Bearer '.$expired])->assertUnauthorized();
+        $this->getJson('/api/admin/overview', ['Authorization' => 'Bearer '.$expired])->assertUnauthorized();
+        Auth::forgetGuards();
 
         // A Client token must not authorize admin endpoints.
         Auth::forgetGuards();

@@ -98,7 +98,10 @@ Route::middleware(['auth:admin', 'admin.scope', 'throttle:admin-api'])->prefix('
     Route::get('/overview', [AdminPortalController::class, 'overview']);
 
     Route::get('/users', [AdminPortalController::class, 'users']);
+    Route::post('/users', [AdminPortalController::class, 'storeUser']);
     Route::get('/users/{id}', [AdminPortalController::class, 'showUser'])->whereNumber('id');
+    Route::put('/users/{id}', [AdminPortalController::class, 'saveUser'])->whereNumber('id');
+    Route::delete('/users/{id}', [AdminPortalController::class, 'destroyUser'])->whereNumber('id');
     Route::patch('/users/{id}/active', [AdminPortalController::class, 'updateUser'])->whereNumber('id');
     Route::post('/invitations', [AdminPortalController::class, 'invite']);
 

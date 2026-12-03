@@ -2,17 +2,33 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
+        // "Exactly one administrator per installation" is enforced by the
+        // database, not by application code:
+        //
+        //   admin_singleton has exactly one row, whose key is 'primary';
+        //   admin_accounts.singleton_key has a foreign key to that row, so no
+        //   other value can ever be inserted;
+        //   admin_accounts.singleton_key is also unique, so at most one
+        //   administrator row can reference it.
+        //
+        // This is portable across SQLite and MySQL and cannot be bypassed by
+        // direct SQL, a seeder or a factory.
+        Schema::create('admin_singleton', function (Blueprint $table) {
+            $table->char('id', 8)->primary();
+        });
+        DB::table('admin_singleton')->insert(['id' => 'primary']);
+
         Schema::create('admin_accounts', function (Blueprint $table) {
             $table->id();
-            // A constant unique key makes the "one administrator per
-            // installation" rule a database invariant, not a code convention.
             $table->char('singleton_key', 8)->default('primary')->unique();
+            $table->foreign('singleton_key')->references('id')->on('admin_singleton');
             $table->string('name');
             $table->string('email')->unique();
             $table->string('password');
@@ -57,5 +73,6 @@ return new class extends Migration
         });
         Schema::dropIfExists('admin_audit_logs');
         Schema::dropIfExists('admin_accounts');
+        Schema::dropIfExists('admin_singleton');
     }
 };

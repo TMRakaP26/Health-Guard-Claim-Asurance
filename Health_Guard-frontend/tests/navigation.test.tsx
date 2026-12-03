@@ -128,3 +128,39 @@ it("refreshes both the list and unread badge after marking all read", async () =
     await screen.findByRole("link", { name: "Notifikasi 0" }),
   ).toBeInTheDocument();
 });
+
+it.each(["/claims", "/claims?scope=unassigned", "/claims?scope=assigned"])(
+  "marks only the matching analyst queue active: %s",
+  async (path) => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...vi.mocked(useAuth).getMockImplementation()!(),
+      user: { id: 2, name: "Analyst", role: "analyst" } as User,
+    });
+    mount(path);
+    await screen.findByText("Protected claims");
+    const selected = screen.getAllByRole("link", { current: "page" });
+    expect(selected).toHaveLength(1);
+    expect(selected[0]).toHaveAttribute("href", path);
+  },
+);
+
+it("marks all notifications read automatically on entry and clears the badge", async () => {
+  let read = false;
+  const fallback = vi.mocked(api.get).getMockImplementation()!;
+  vi.mocked(api.post).mockImplementation(async (url) => {
+    if (url === "/notifications/read-all") read = true;
+    return { data: {} };
+  });
+  vi.mocked(api.get).mockImplementation(async (...args) => {
+    if (args[0] === "/notifications/unread-count")
+      return { data: { count: read ? 0 : 1 } };
+    return fallback(...args);
+  });
+  mount("/notifications");
+  await waitFor(() =>
+    expect(api.post).toHaveBeenCalledWith("/notifications/read-all"),
+  );
+  expect(
+    await screen.findByRole("link", { name: "Notifikasi 0" }),
+  ).toBeInTheDocument();
+});

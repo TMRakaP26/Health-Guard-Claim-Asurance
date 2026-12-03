@@ -51,7 +51,9 @@ export function ClaimList() {
             const address = XLSX.utils.encode_cell({ r, c });
             const cell = sheet[address];
             const raw = String(cell?.v ?? "").trim();
-            const value = Number(raw.replace(/\.(?=\d{3}\b)/g, "").replace(",", "."));
+            const value = Number(
+              raw.replace(/\.(?=\d{3}\b)/g, "").replace(",", "."),
+            );
             if (!raw || !Number.isFinite(value)) continue;
             sheet[address] = { t: "n", v: value, z: "#,##0.00" };
           }
@@ -68,7 +70,7 @@ export function ClaimList() {
     <>
       <header className="page-header">
         <div>
-          <p className="eyebrow">HEALTHGUARD</p>
+          <p className="eyebrow">{t("Ringkasan klaim", "Claim overview")}</p>
           <h1>{t("Daftar klaim", "Claims")}</h1>
         </div>
         {user?.role === "client" ? (
@@ -92,7 +94,7 @@ export function ClaimList() {
           </div>
         )}
       </header>
-      <section className="stats">
+      <section className="stats claim-stats">
         <article>
           <span>{t("Klaim sesuai filter", "Filtered claims")}</span>
           <strong>{query.data?.stats.total ?? "—"}</strong>
@@ -108,15 +110,14 @@ export function ClaimList() {
           </strong>
         </article>
       </section>
-      <section className="panel filters">
-        <Field
-          label={t(
-            "Cari klaim, pasien, rumah sakit, penyakit",
-            "Search claim, patient, hospital, disease",
-          )}
-        >
+      <section className="panel filters claim-filters">
+        <Field label={t("Cari klaim", "Search claims")}>
           <input
             type="search"
+            placeholder={t(
+              "ID, pasien, rumah sakit, penyakit",
+              "ID, patient, hospital, disease",
+            )}
             value={params.get("q") || ""}
             onChange={(e) => filter("q", e.target.value)}
             maxLength={255}
@@ -170,8 +171,19 @@ export function ClaimList() {
       <Feedback error={action.error} />
       {query.data && (
         <section className="panel">
-          <div className="table-wrap">
-            <table>
+          <p className="table-scroll-note">
+            {t(
+              "Geser tabel untuk melihat kolom lainnya",
+              "Scroll the table to see more columns",
+            )}
+          </p>
+          <div
+            className="table-wrap"
+            role="region"
+            aria-label={t("Tabel klaim", "Claims table")}
+            tabIndex={0}
+          >
+            <table className="claim-table">
               <caption className="sr-only">
                 {t(
                   "Klaim sesuai filter aktif",
@@ -188,8 +200,12 @@ export function ClaimList() {
                     "Status",
                     t("Analis", "Analyst"),
                     t("Tanggal", "Submitted"),
-                  ].map((s) => (
-                    <th scope="col" key={s}>
+                  ].map((s, index) => (
+                    <th
+                      scope="col"
+                      key={s}
+                      className={index === 3 ? "numeric" : undefined}
+                    >
                       {s}
                     </th>
                   ))}
@@ -207,9 +223,11 @@ export function ClaimList() {
                       {c.provider_name}
                       <small>{c.disease_name || "—"}</small>
                     </td>
-                    <td>{rupiah(c.amount)}</td>
+                    <td className="numeric">{rupiah(c.amount)}</td>
                     <td>
-                      <span className="badge">{c.status}</span>
+                      <span className="badge" data-status={c.status}>
+                        {c.status}
+                      </span>
                     </td>
                     <td>{c.assigned_analyst?.name || "—"}</td>
                     <td>{date(c.date_submitted)}</td>

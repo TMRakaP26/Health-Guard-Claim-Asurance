@@ -148,7 +148,7 @@ class ProductWorkflowsTest extends TestCase
     {
         $admin = AdminAccount::factory()->create();
         Sanctum::actingAs($admin, ['*'], 'admin');
-        $url = $this->postJson('/api/admin/invitations', ['email' => 'invited@example.test'])->assertCreated()->json('invitation_url');
+        $url = $this->postJson('/api/admin/invitations', ['email' => 'invited@example.test', 'role' => 'analyst'])->assertCreated()->json('invitation_url');
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
         $data = ['token' => $query['token'], 'name' => 'Invited', 'password' => 'secure-test-password', 'password_confirmation' => 'secure-test-password'];
         $this->postJson('/api/invitations/accept', $data)->assertCreated()->assertJsonPath('user.role', 'analyst');

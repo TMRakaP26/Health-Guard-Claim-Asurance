@@ -23,7 +23,7 @@
 
 ## 2. Singleton administrator design
 
-- New `admin_accounts` table with `singleton_key` char(8) default `primary` and a **unique constraint**, so the database refuses a second row regardless of seeder reruns or concurrent requests.
+- New `admin_accounts` table with `singleton_key` char(8) default `primary`, a **foreign key** to a one-row `admin_singleton` table (only legal key: `primary`) and a **unique constraint** on the key. The only insertable value is therefore the unique one, so the database refuses any second row regardless of seeder reruns, direct SQL or concurrent requests. Tested on SQLite; the same portable constraints are used on MySQL.
 - `AdminAccount` is a separate `Authenticatable` model with `HasApiTokens`; `password` is hashed via the `hashed` cast and hidden from serialisation.
 - Two provider-scoped Sanctum guards:
   - `sanctum` → provider `users` (Client/Analyst tokens),
@@ -37,7 +37,7 @@
 
 - `2026_12_03_000000_create_admin_accounts.php` adds `admin_accounts`, `admin_audit_logs`, `claim_payments.recorded_by_admin_id` and `analyst_invitations.invited_by_admin_id`. It does not touch existing roles.
 - `2026_12_03_000001_enforce_singleton_admin_roles.php` refuses to complete while any `users.role = 'admin'` row exists and prints the ids plus the exact command to run. It never picks, demotes or deletes an administrator automatically.
-- Explicit conversion: `php artisan healthguard:admin:migrate-legacy --user=<id> [--demote-to=client|analyst]`. It creates the singleton from the chosen user's email/name/password **hash**, demotes the legacy row (default `client`), revokes its tokens and keeps every claim/invitation/audit reference intact. Rerunning is refused.
+- Explicit conversion: `php artisan healthguard:admin:migrate-legacy --user=<id>`. It creates the singleton from the chosen user's email/name/password **hash**, then, in the same transaction, demotes the legacy row to the least-privileged `client` role, **disables it** (`is_active=false`, `remember_token=null`) and revokes every token. Claims, assignments, invitations and audit references stay intact. The `--demote-to` option was removed: granting the converted identity analyst privileges was never intended, and a disabled account must not retain an assignable role. Rerunning is refused.
 - Rollback: run `php artisan migrate:rollback --step=1` for the role guard (no data change) and `--step=2` to drop the new tables/columns. Rolling back restores the schema but application code no longer reads `role=admin`; an operator must provision through the command again. Documented as irreversible in the sense that legacy admin privileges are not restored automatically.
 
 ## 4. Route map
@@ -68,14 +68,14 @@ API:
 
 | Resource | List | Create | Update | Delete | Notes |
 |---|---:|---:|---:|---:|---|
-| Client accounts | Yes | Public registration / invitation only | Activation only | No | Role is never accepted |
-| Analyst accounts | Yes | Invitation only | Activation only | No | Administrator cannot be created here |
+| Client accounts | Yes | Admin portal (`POST /admin/users`) or public registration/invitation | Full profile edit + activation | Yes, only without claims/assignments (409 otherwise) | Role fixed to `client`/`analyst`; `admin` rejected |
+| Analyst accounts | Yes | Admin portal or role-bearing invitation | Full profile edit + activation | Same as clients | Administrator cannot be created here |
 | Claims | Yes | No (client workflow) | No | No | Decisions stay with assigned analyst |
 | Claim documents | Metadata | Upload workflow only | No | No | No download in portal |
 | Payments | Yes | Via claim detail | paid → settled only | No | Invariants preserved |
 | Providers/categories | Yes | Yes | Yes | Only if unused by claims | Otherwise 409, deactivate |
 | Notifications | Yes | System only | No | No | Immutable in portal |
-| Audit log / claim history | Yes | System only | No | No | Model-level immutability |
+| Audit log / claim history | Yes | System only, written in the same transaction as the mutation | No | No | Model-level immutability; no portal endpoint edits/deletes audit rows |
 | Deletion requests | Yes | Client workflow | Review only | No | Retention policy enforced |
 | Settings | Yes | No | No | No | Environment-driven |
 
@@ -137,3 +137,20 @@ Not verified here: MySQL CI matrix and real screen-reader sessions (axe is autom
 2. `php artisan migrate:rollback --step=2` runs the two `down()` methods (the role-guard migration has no data to undo).
 3. Deploy the previous backend and frontend together, then recreate the former administrator through the old provisioning path if that install still needs one. Old clients never call `/api/admin/*`.
 4. Unset/rotate `ADMIN_PROVISION_PASSWORD` in any environment used for provisioning.
+
+## 11. Post-implementation review — 3 December 2026
+
+Independent review cycle after the first CI pass. Findings, evidence and the integration verdict are
+recorded in [admin-portal-review-2026-12-03.md](admin-portal-review-2026-12-03.md). Summary of the
+changes made during that cycle:
+
+- Merged `origin/main` (34 commits, including account CRUD, role-bearing invitations, dark theme,
+  auth-surface redesign, document preview and suggestions) into the branch and re-ported the account
+  CRUD into the dedicated portal.
+- Legacy conversion now disables the legacy user and revokes its tokens, so the old credentials
+  cannot authenticate through either portal.
+- Administrator sessions keep Sanctum bearer tokens (documented residual XSS risk) but now carry an
+  explicit 120-minute `expires_at` enforced by Sanctum; see the review document for why cookie
+  sessions were rejected.
+- Every mutating administrator endpoint writes its audit row inside the mutation transaction.
+- Singleton enforcement moved from application logic to a foreign-key + unique invariant.

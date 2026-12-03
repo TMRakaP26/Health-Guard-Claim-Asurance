@@ -260,7 +260,7 @@ Gunakan `Accept: application/json`; endpoint terlindungi membutuhkan `Authorizat
 | Pembayaran | GET claims/{id}/payment; POST admin/claims/{id}/payment | Write administrator, satu catatan, paid lalu settled |
 | Notifikasi | notifications, unread-count, read-all, stream | Hanya notifikasi akun sendiri |
 | Pelaporan | claims/export; analytics | Analyst, filter seluruh dataset |
-| Administrasi | admin/login, admin/overview, admin/users, admin/claims, admin/payments, admin/catalogs, admin/audit-logs, admin/deletion-requests, admin/settings | Guard `admin` (AdminAccount) + `admin.scope`; audit wajib |
+| Administrasi | admin/login, admin/overview, admin/users (GET/POST/PUT/DELETE + active), admin/invitations, admin/claims, admin/payments, admin/catalogs, admin/audit-logs, admin/deletion-requests, admin/settings | Guard `admin` (AdminAccount) + `admin.scope`; CRUD klien/analis saja, perubahan peran atau hapus diblokir jika ada klaim/penugasan; audit satu transaksi |
 
 Bentuk respons tidak seragam untuk semua endpoint:
 
@@ -431,3 +431,7 @@ CI menjalankan matriks SQLite/MySQL, bukan hanya SQLite. Smoke, concurrency dan 
 6. Perbarui resource, tipe frontend, kontrak API, diagram dan README bila perilaku berubah.
 
 Health: `/up` untuk liveness, `/health/ready` untuk database readiness pada backend. Untuk masalah 401/403/409/422, bedakan sesi, izin, konflik lifecycle dan validasi sebelum mengubah aturan bisnis.
+
+### Undangan klien dan identitas profil — 28 November 2026
+
+Jalankan migrasi baru melalui `php artisan migrate` sebelum memakai undangan klien. Tabel legacy `analyst_invitations` kini menyimpan role client/analyst; default analyst mempertahankan undangan lama. Peran saat penerimaan berasal dari record server, bukan request penerima. UserResource menyediakan ID sesuai peran (CL-/AN-/USR-); client_id untuk staf bernilai null. Pengujian PortalUpdatesTest memeriksa undangan klien, expiry, token sekali pakai, penolakan eskalasi peran, otorisasi admin dan ID profil.

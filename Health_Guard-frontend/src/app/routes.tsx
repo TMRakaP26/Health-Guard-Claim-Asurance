@@ -1,6 +1,7 @@
 import { createBrowserRouter, Link, Navigate, useParams } from "react-router";
 import { AuthPage } from "./portal/AuthPage";
-import { Shell, Guide, Notifications } from "./portal/Shell";
+import { Shell, Notifications } from "./portal/Shell";
+import { Guide } from "./portal/Guide";
 import { ClaimList } from "./portal/ClaimList";
 import { ClaimDetail } from "./portal/ClaimDetail";
 import { ClaimForm, Drafts } from "./portal/ClaimForm";

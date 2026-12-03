@@ -9,7 +9,7 @@ async function login(page: Page, role: string) {
   await page
     .getByLabel("Password", { exact: true })
     .fill("E2E-only-password-2026");
-  await page.getByRole("button", { name: "Selamat datang kembali" }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(/\/claims$/);
 }
 
@@ -34,7 +34,6 @@ test("profile details persist and client pages have no axe violations", async ({
   await page.goto("/profile");
   await page.getByLabel("Telepon", { exact: true }).fill("081234567890");
   await page.getByLabel("Tanggal lahir", { exact: true }).fill("1990-02-03");
-  await page.getByLabel("BPJS", { exact: true }).fill("0001234567890");
   await page.getByLabel("Alamat", { exact: true }).fill("Alamat fixture QA");
   await page
     .getByRole("button", { name: "Simpan profil", exact: true })
@@ -48,9 +47,6 @@ test("profile details persist and client pages have no axe violations", async ({
   );
   await expect(page.getByLabel("Tanggal lahir", { exact: true })).toHaveValue(
     "1990-02-03",
-  );
-  await expect(page.getByLabel("BPJS", { exact: true })).toHaveValue(
-    "0001234567890",
   );
   await expect(page.getByLabel("Alamat", { exact: true })).toHaveValue(
     "Alamat fixture QA",
@@ -143,4 +139,62 @@ test("admin portal is separate, persists catalogs and stays responsive", async (
     page.getByRole("navigation", { name: "User pages", exact: true }),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test("administrator invites a client who can then sign in and submit", async ({
+  page,
+  browser,
+}) => {
+  await loginAdmin(page);
+  await page.goto("/admin/users");
+  const email = `invited-${Date.now()}@e2e.example.test`;
+  await page.getByLabel("Peran undangan").selectOption("client");
+  await page.getByLabel("Email penerima undangan").fill(email);
+  await page.getByRole("button", { name: "Buat undangan" }).click();
+  const link = page.getByLabel("Invitation link");
+  await expect(link).toHaveValue(/accept-invitation\?token=/);
+
+  const context = await browser.newContext();
+  try {
+    const client = await context.newPage();
+    await client.goto(await link.inputValue());
+    await client.getByLabel("Nama lengkap").fill("Invited patient");
+    await client
+      .getByLabel("Password", { exact: true })
+      .fill("Invited-only-password-2026");
+    await client
+      .getByLabel("Konfirmasi password")
+      .fill("Invited-only-password-2026");
+    await client
+      .getByRole("button", { name: "Terima undangan", exact: true })
+      .click();
+    await expect(
+      client.getByText("Akun siap. Silakan masuk dan lengkapi profil Anda."),
+    ).toBeVisible();
+    await client.goto("/");
+    await client.getByLabel("Email", { exact: true }).fill(email);
+    await client
+      .getByLabel("Password", { exact: true })
+      .fill("Invited-only-password-2026");
+    await client.getByRole("button", { name: "Masuk", exact: true }).click();
+    await expect(client).toHaveURL(/\/claims$/);
+    await client.goto("/profile");
+    await client
+      .getByLabel("Tanggal lahir", { exact: true })
+      .fill("1994-05-06");
+    await client.getByRole("button", { name: "Simpan profil" }).click();
+    await expect(
+      client.getByText("Profil disimpan", { exact: true }),
+    ).toBeVisible();
+    await client.goto("/claims/new");
+    await expect(client.getByLabel("Tanggal lahir pasien")).toHaveValue(
+      "1994-05-06",
+    );
+    await client.goto("/guide");
+    await expect(
+      client.getByRole("heading", { name: "Panduan klien" }),
+    ).toBeVisible();
+  } finally {
+    await context.close();
+  }
 });

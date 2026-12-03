@@ -1,3 +1,4 @@
+import { LocalDocumentPreview, RemoteDocumentPreview } from "./DocumentPreview";
 import { Dialog } from "./Dialog";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
@@ -11,9 +12,9 @@ import {
   Field,
   fileAccept,
   formValues,
+  MoneyInput,
   Pager,
   rupiah,
-  saveBlob,
   useAction,
   useQuery,
   validateFile,
@@ -52,25 +53,17 @@ export function ClaimDetail() {
     catalog.data?.features.payments ? "/claims/" + id + "/payment" : null,
   );
   const [decision, setDecision] = useState("");
+  const [approvedAmount, setApprovedAmount] = useState("");
   const [confirmation, setConfirmation] = useState<Record<
     string,
     string
   > | null>(null);
-  const [preview, setPreview] = useState<{ url: string; name: string } | null>(
-    null,
-  );
   const [replyId, setReplyId] = useState<number>();
   const chatEnd = useRef<HTMLDivElement>(null);
   const orderedMessages = [...(messages.data?.data || [])].reverse();
   useEffect(() => {
     if (messages.data) chatEnd.current?.scrollIntoView?.({ block: "nearest" });
   }, [messages.data]);
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview.url);
-    },
-    [preview],
-  );
   const [file, setFile] = useState<File>();
   const [requestId, setRequestId] = useState("");
   const [progress, setProgress] = useState(0);
@@ -88,36 +81,13 @@ export function ClaimDetail() {
     requests.reload();
     payment.reload();
   }
-  async function openDocument(d: Document, download = false) {
-    const r = await api.get<Blob>(
-      "/claims/" + id + "/documents/" + d.id + "/download",
-      { responseType: "blob" },
-    );
-    if (
-      download ||
-      !["application/pdf", "image/png", "image/jpeg"].includes(
-        r.data.type.split(";")[0],
-      )
-    )
-      saveBlob(r.data, d.file_name);
-    else {
-      if (preview) URL.revokeObjectURL(preview.url);
-      setPreview({ url: URL.createObjectURL(r.data), name: d.file_name });
-    }
-  }
   function documents(items: Document[]) {
-    return items.map((d) => (
-      <div className="actions" key={d.id}>
-        <button onClick={() => void action.run(() => openDocument(d))}>
-          {d.file_name}
-        </button>
-        <button
-          aria-label={t("Unduh ", "Download ") + d.file_name}
-          onClick={() => void action.run(() => openDocument(d, true))}
-        >
-          ↓
-        </button>
-      </div>
+    return items.map((document) => (
+      <RemoteDocumentPreview
+        key={id + ":" + document.id}
+        claimId={id!}
+        document={document}
+      />
     ));
   }
   return (
@@ -130,7 +100,9 @@ export function ClaimDetail() {
           <header className="page-header">
             <div>
               <h1>{claim.claim_id}</h1>
-              <span className="badge">{claim.status}</span>
+              <span className="badge" data-status={claim.status}>
+                {claim.status}
+              </span>
             </div>
             {user?.role === "client" &&
               ["Rejected", "Needs Info", "Partially Approved"].includes(
@@ -280,9 +252,23 @@ export function ClaimDetail() {
                     <input
                       type="file"
                       accept={fileAccept}
-                      onChange={(e) => setFile(e.target.files?.[0])}
+                      onChange={(e) => {
+                        const selected = e.target.files?.[0];
+                        setFile(undefined);
+                        if (selected)
+                          void action.run(async () => {
+                            validateFile(selected);
+                            setFile(selected);
+                          });
+                      }}
                     />
                   </Field>
+                  {file && (
+                    <LocalDocumentPreview
+                      key={file.name + file.lastModified}
+                      file={file}
+                    />
+                  )}
                   {user?.role === "client" && (
                     <Field
                       label={t("Untuk permintaan", "For document request")}
@@ -341,7 +327,14 @@ export function ClaimDetail() {
           {canDecide && (
             <section className="panel">
               <h2>{t("Keputusan analis", "Analyst decision")}</h2>
-              <form onSubmit={(e) => setConfirmation(formValues(e))}>
+              <form
+                onSubmit={(e) => {
+                  const values = formValues(e);
+                  if (decision === "Partially Approved")
+                    values.approved_amount = approvedAmount;
+                  setConfirmation(values);
+                }}
+              >
                 <div className="filters">
                   <Field label="Status">
                     <select
@@ -370,13 +363,16 @@ export function ClaimDetail() {
                         "Approved amount (IDR)",
                       )}
                     >
-                      <input
+                      <MoneyInput
                         name="approved_amount"
                         required
-                        type="number"
-                        min="0.01"
-                        max={claim.amount}
-                        step="0.01"
+                        value={approvedAmount}
+                        onChange={setApprovedAmount}
+                        max={Number(claim.amount)}
+                        invalidMessage={t(
+                          "Nominal harus lebih dari 0 dan tidak melebihi nominal klaim.",
+                          "Amount must be positive and cannot exceed the claim amount.",
+                        )}
                       />
                     </Field>
                   )}
@@ -639,32 +635,6 @@ export function ClaimDetail() {
             )}
           </section>
         </>
-      )}
-      {preview && (
-        <Dialog
-          label={preview.name}
-          onClose={() => {
-            URL.revokeObjectURL(preview.url);
-            setPreview(null);
-          }}
-        >
-          <div className="preview panel">
-            <button
-              autoFocus
-              onClick={() => {
-                URL.revokeObjectURL(preview.url);
-                setPreview(null);
-              }}
-            >
-              {t("Tutup pratinjau", "Close preview")}
-            </button>
-            <iframe
-              title={preview.name}
-              src={preview.url}
-              sandbox="allow-same-origin"
-            />
-          </div>
-        </Dialog>
       )}
     </>
   );

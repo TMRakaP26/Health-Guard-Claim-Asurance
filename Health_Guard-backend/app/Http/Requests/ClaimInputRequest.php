@@ -22,8 +22,8 @@ class ClaimInputRequest extends FormRequest
             'provider_name' => "$required|string|max:255",
             'amount' => [$required, 'numeric', 'decimal:0,2', 'gt:0', 'max:'.config('healthguard.max_amount')],
             'bpjs_number' => 'sometimes|nullable|string|max:30',
-            'patient_date_of_birth' => 'sometimes|nullable|date_format:Y-m-d|before_or_equal:today',
-            'service_date' => 'sometimes|nullable|date_format:Y-m-d|before_or_equal:today',
+            'patient_date_of_birth' => 'sometimes|nullable|date_format:Y-m-d|before_or_equal:'.now('Asia/Jakarta')->toDateString(),
+            'service_date' => 'sometimes|nullable|date_format:Y-m-d|before_or_equal:'.now('Asia/Jakarta')->toDateString(),
         ];
 
         if ($this->isMethod('POST')) {

@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 import { Dialog } from "../portal/Dialog";
 import { useLocale } from "../portal/locale";
 import { Feedback } from "../portal/shared";
+import { ThemeToggle } from "../portal/theme";
 import { useAdminAuth } from "../state/AdminAuthContext";
 import { Icon, type IconName } from "./Icon";
 
@@ -25,7 +26,13 @@ export function AdminShell() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  if (isLoading) return <Feedback loading />;
+  if (isLoading)
+    return (
+      <main className="admin-boot" aria-busy="true">
+        <h1>HealthGuard Admin</h1>
+        <Feedback loading />
+      </main>
+    );
   if (!admin) {
     return (
       <Navigate
@@ -104,6 +111,7 @@ export function AdminShell() {
             <strong>{title}</strong>
           </div>
           <div className="admin-session">
+            <ThemeToggle />
             <div
               className="locale-switch"
               role="group"

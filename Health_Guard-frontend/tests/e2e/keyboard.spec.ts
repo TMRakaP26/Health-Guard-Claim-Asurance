@@ -19,7 +19,9 @@ async function tabTo(page: Page, target: Locator) {
       );
     }
     for (let attempt = 0; attempt < 80; attempt++) {
-      if (await target.evaluate((element) => element === document.activeElement))
+      if (
+        await target.evaluate((element) => element === document.activeElement)
+      )
         return;
       await page.keyboard.press("Tab");
     }
@@ -28,7 +30,7 @@ async function tabTo(page: Page, target: Locator) {
     const element = document.activeElement as HTMLElement | null;
     if (!element) return "none";
     const label = element.getAttribute("aria-label") || element.textContent;
-    return element.tagName + " \"" + (label || "").trim().slice(0, 40) + "\"";
+    return element.tagName + ' "' + (label || "").trim().slice(0, 40) + '"';
   });
   throw new Error(
     "Control cannot be reached by Tab: " +
@@ -59,7 +61,7 @@ async function login(page: Page, role: string) {
   );
   await activate(
     page,
-    page.getByRole("button", { name: "Selamat datang kembali" }),
+    page.getByRole("button", { name: "Masuk", exact: true }),
   );
 }
 
@@ -104,7 +106,9 @@ test("keyboard client submission and analyst decision with native dialog focus",
     "Keyboard hospital",
   );
   await enter(page, page.getByLabel("Penyakit"), "Flu");
-  await enter(page, page.getByLabel("Jenis layanan"), "Outpatient");
+  await tabTo(page, page.getByLabel("Jenis layanan"));
+  await page.keyboard.press("Home");
+  await expect(page.getByLabel("Jenis layanan")).toHaveValue("Outpatient");
   await enter(page, page.getByLabel("Nominal klaim (IDR)"), "100");
   await activate(
     page,
@@ -142,20 +146,10 @@ test("keyboard client submission and analyst decision with native dialog focus",
   ).toBeVisible();
   await expectNoPageOverflow(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  const documentButton = page.getByRole("button", {
-    name: "keyboard.png",
-    exact: true,
-  });
-  await activate(page, documentButton);
-  const preview = page.getByRole("dialog", { name: "keyboard.png" });
-  await expect(preview).toBeVisible();
-  await expect(preview.locator("iframe")).toHaveAttribute(
-    "title",
-    "keyboard.png",
-  );
-  await page.keyboard.press("Escape");
-  await expect(preview).toHaveCount(0);
-  await expect(documentButton).toBeFocused();
+  await expect(
+    page.getByRole("img", { name: "keyboard.png", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expectNoPageOverflow(page);

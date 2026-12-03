@@ -116,3 +116,21 @@ and are excluded from the revised acceptance gate:
 PHP 8.3.30, Node 22.22.0 and Chrome are now available locally. No MySQL/Compose verification
 was performed in this session. Automated acceptance does not establish the unperformed
 manual observations listed above.
+
+## Portal changes — 28 November 2026 (mainline)
+
+See [the plan and verification results](PLAN-PROGRESS-2026-11-28.md).
+
+| Test | Additional coverage |
+| --- | --- |
+| `PortalUpdatesTest.php` | Client/analyst invitation role is server-enforced, expiry/single use, administrator-only access, immutable role-specific profile IDs |
+| `portal-updates.test.tsx` | Delayed DOB autofill, preservation of patient edits, free-text suggestions, profile IDs/BPJS removal, partial amount formatting/payload, private image/PDF preview, conditional login challenge, notification deduplication |
+| `profile-admin.spec.ts` | Browser flow from administrator invitation to client signup/login, profile DOB to claim autofill, role-specific guide access |
+
+## Administrator portal — 3 December 2026
+
+| Test | Additional coverage |
+| --- | --- |
+| `AdminPortalTest.php` | Singleton provisioning, legacy conversion (disabled legacy row + revoked tokens + both login paths), guard isolation, allowlisted audit, immutable audit log, payment workflow, disabled administrator |
+| `AdminAccountsTest.php` | Client/Analyst CRUD through the admin guard, audit atomicity (mutation rolls back when the audit insert fails), database-level singleton invariant |
+| `AdminPortalTest` / `PortalUpdatesTest` | Expired administrator token rejection, invitation role tampering, cross-portal 401s |

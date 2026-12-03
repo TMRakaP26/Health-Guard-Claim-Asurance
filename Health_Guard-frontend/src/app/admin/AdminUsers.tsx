@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import adminApi from "../api/adminClient";
 import { useLocale } from "../portal/locale";
 import { Dialog } from "../portal/Dialog";
@@ -18,6 +19,146 @@ import {
   useAdminQuery,
 } from "./ui";
 
+function AccountForm({
+  account,
+  onCancel,
+  onSaved,
+}: {
+  account?: AdminUser;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useLocale();
+  const action = useAdminAction();
+
+  return (
+    <div className="panel">
+      <h2>
+        {account
+          ? t("Edit akun", "Edit account")
+          : t("Tambah akun", "Create account")}
+      </h2>
+      <p className="hint">
+        {t(
+          "Akun hanya dapat berperan Klien atau Analis. Administrator tunggal tidak dapat dibuat dari sini.",
+          "Accounts can only be Client or Analyst. The singleton administrator cannot be created here.",
+        )}
+      </p>
+      <Feedback error={action.error} />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const values = formValues(event);
+          const payload = {
+            ...values,
+            is_active: values.is_active === "true",
+          };
+          void action.run(async () => {
+            if (account)
+              await adminApi.put("/users/" + account.id, payload);
+            else await adminApi.post("/users", payload);
+            toast.success(t("Akun disimpan", "Account saved"));
+            onSaved();
+          });
+        }}
+      >
+        <div className="account-fields">
+          <Field label={t("Nama lengkap", "Full name")}>
+            <input
+              name="name"
+              required
+              maxLength={255}
+              defaultValue={account?.name}
+            />
+          </Field>
+          <Field label="Email">
+            <input
+              type="email"
+              name="email"
+              required
+              maxLength={255}
+              defaultValue={account?.email}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label={t("Peran akun", "Account role")}>
+            <select name="role" defaultValue={account?.role ?? "client"}>
+              <option value="client">{t("Klien", "Client")}</option>
+              <option value="analyst">{t("Analis", "Analyst")}</option>
+            </select>
+          </Field>
+          <Field label={t("Status akun", "Account status")}>
+            <select
+              name="is_active"
+              defaultValue={String(account?.is_active ?? true)}
+            >
+              <option value="true">{t("Aktif", "Active")}</option>
+              <option value="false">{t("Nonaktif", "Inactive")}</option>
+            </select>
+          </Field>
+          <Field label={t("Telepon", "Phone")}>
+            <input
+              name="phone"
+              maxLength={30}
+              defaultValue={account?.phone ?? ""}
+            />
+          </Field>
+          <Field label={t("Tanggal lahir", "Date of birth")}>
+            <input
+              type="date"
+              name="date_of_birth"
+              max={new Date().toLocaleDateString("en-CA")}
+              defaultValue={account?.date_of_birth ?? ""}
+            />
+          </Field>
+          <Field label={t("Password", "Password")}>
+            <input
+              type="password"
+              name="password"
+              required={!account}
+              minLength={8}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+            {account && (
+              <small className="hint">
+                {t(
+                  "Kosongkan untuk mempertahankan password saat ini.",
+                  "Leave empty to keep the current password.",
+                )}
+              </small>
+            )}
+          </Field>
+          <Field label={t("Konfirmasi password", "Confirm password")}>
+            <input
+              type="password"
+              name="password_confirmation"
+              required={!account}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </Field>
+        </div>
+        <Field label={t("Alamat", "Address")}>
+          <textarea
+            name="address"
+            maxLength={1000}
+            defaultValue={account?.address ?? ""}
+          />
+        </Field>
+        <div className="actions">
+          <button className="primary" disabled={action.busy}>
+            {t("Simpan akun", "Save account")}
+          </button>
+          <button type="button" disabled={action.busy} onClick={onCancel}>
+            {t("Batal", "Cancel")}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export function AdminUsers() {
   const { t } = useLocale();
   const action = useAdminAction();
@@ -25,16 +166,16 @@ export function AdminUsers() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
+  const [editor, setEditor] = useState<AdminUser | "new" | null>(null);
+  const [deleting, setDeleting] = useState<AdminUser | null>(null);
   const [invite, setInvite] = useState("");
+  const [inviteRole, setInviteRole] = useState("analyst");
 
   const params = new URLSearchParams({ page: String(page) });
   if (search) params.set("q", search);
   if (role) params.set("role", role);
   const users = useAdminQuery<AdminPage<AdminUser>>("/users?" + params);
-  const detail = useAdminQuery<AdminUser & {
-    phone: string | null;
-    address: string | null;
-  }>(selected ? "/users/" + selected : null);
+  const detail = useAdminQuery<AdminUser>(selected ? "/users/" + selected : null);
 
   return (
     <>
@@ -45,6 +186,15 @@ export function AdminUsers() {
           "Kelola akses akun biasa. Role administrator tidak dapat diberikan dari sini.",
           "Manage normal account access. The administrator role cannot be granted here.",
         )}
+        actions={
+          <button
+            type="button"
+            className="admin-primary"
+            onClick={() => setEditor("new")}
+          >
+            {t("Tambah akun", "Create account")}
+          </button>
+        }
       />
       <Feedback error={action.error} />
 
@@ -83,7 +233,7 @@ export function AdminUsers() {
         )}
         {users.data && users.data.data.length > 0 && (
           <>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -130,34 +280,52 @@ export function AdminUsers() {
                       <td className="num">{user.claims_count ?? 0}</td>
                       <td className="num">{user.assignments_count ?? 0}</td>
                       <td>
-                        <button
-                          type="button"
-                          disabled={action.busy}
-                          onClick={() => {
-                            if (
-                              !window.confirm(
-                                user.is_active
-                                  ? t(
-                                      "Nonaktifkan akun ini dan cabut semua sesi?",
-                                      "Deactivate this account and revoke all sessions?",
-                                    )
-                                  : t("Aktifkan akun ini?", "Activate this account?"),
+                        <div className="table-actions">
+                          <button
+                            type="button"
+                            disabled={action.busy}
+                            onClick={() => {
+                              if (
+                                !window.confirm(
+                                  user.is_active
+                                    ? t(
+                                        "Nonaktifkan akun ini dan cabut semua sesi?",
+                                        "Deactivate this account and revoke all sessions?",
+                                      )
+                                    : t("Aktifkan akun ini?", "Activate this account?"),
+                                )
                               )
-                            )
-                              return;
-                            void action.run(async () => {
-                              await adminApi.patch(
-                                "/users/" + user.id + "/active",
-                                { is_active: !user.is_active },
-                              );
-                              users.reload();
-                            });
-                          }}
-                        >
-                          {user.is_active
-                            ? t("Nonaktifkan", "Deactivate")
-                            : t("Aktifkan", "Activate")}
-                        </button>
+                                return;
+                              void action.run(async () => {
+                                await adminApi.patch(
+                                  "/users/" + user.id + "/active",
+                                  { is_active: !user.is_active },
+                                );
+                                users.reload();
+                              });
+                            }}
+                          >
+                            {user.is_active
+                              ? t("Nonaktifkan", "Deactivate")
+                              : t("Aktifkan", "Activate")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={action.busy}
+                            aria-label={t("Edit akun ", "Edit account ") + user.name}
+                            onClick={() => setEditor(user)}
+                          >
+                            {t("Edit", "Edit")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={action.busy}
+                            aria-label={t("Hapus akun ", "Delete account ") + user.name}
+                            onClick={() => setDeleting(user)}
+                          >
+                            {t("Hapus", "Delete")}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -175,28 +343,38 @@ export function AdminUsers() {
       </section>
 
       <section className="panel">
-        <h2>{t("Undang analis baru", "Invite a new analyst")}</h2>
+        <h2>{t("Undang akun baru", "Invite a new account")}</h2>
         <p className="hint">
           {t(
-            "Undangan hanya membuat akun Analis. Tautan berlaku 24 jam.",
-            "An invitation only creates an Analyst account. The link expires in 24 hours.",
+            "Undangan hanya membuat akun Klien atau Analis. Tautan berlaku 24 jam.",
+            "An invitation only creates a Client or Analyst account. The link expires in 24 hours.",
           )}
         </p>
         <form
           className="inline-form"
           onSubmit={(event) => {
+            event.preventDefault();
             const data = formValues(event);
             void action.run(async () => {
               const response = await adminApi.post<{ invitation_url: string }>(
                 "/invitations",
-                data,
+                { ...data, role: inviteRole },
               );
               setInvite(response.data.invitation_url);
               users.reload();
             });
           }}
         >
-          <Field label={t("Email calon analis", "New analyst email")}>
+          <Field label={t("Peran undangan", "Invitation role")}>
+            <select
+              value={inviteRole}
+              onChange={(event) => setInviteRole(event.target.value)}
+            >
+              <option value="analyst">{t("Analis", "Analyst")}</option>
+              <option value="client">{t("Klien", "Client")}</option>
+            </select>
+          </Field>
+          <Field label={t("Email penerima undangan", "Invitation email")}>
             <input name="email" type="email" required maxLength={255} />
           </Field>
           <button className="primary" disabled={action.busy}>
@@ -216,6 +394,76 @@ export function AdminUsers() {
         )}
       </section>
 
+      {editor && (
+        <Dialog
+          label={t("Form akun", "Account form")}
+          onClose={() => {
+            if (!action.busy) setEditor(null);
+          }}
+        >
+          <AccountForm
+            key={editor === "new" ? "new" : editor.id}
+            account={editor === "new" ? undefined : editor}
+            onCancel={() => setEditor(null)}
+            onSaved={() => {
+              setEditor(null);
+              users.reload();
+            }}
+          />
+        </Dialog>
+      )}
+
+      {deleting && (
+        <Dialog
+          label={t("Hapus akun", "Delete account")}
+          onClose={() => {
+            if (!action.busy) setDeleting(null);
+          }}
+        >
+          <div className="panel">
+            <h2>{t("Hapus akun", "Delete account")}</h2>
+            <p>
+              {deleting.name} · {deleting.email}
+            </p>
+            <p>
+              {t(
+                "Akun akan dihapus dan sesi login dicabut. Akun dengan riwayat klaim atau penugasan harus dinonaktifkan atau diproses melalui permintaan penghapusan.",
+                "The account will be deleted and its sessions revoked. Accounts with claims or assignments must be deactivated or handled through a deletion request.",
+              )}
+            </p>
+            <Feedback error={action.error} />
+            <div className="actions">
+              <button
+                type="button"
+                autoFocus
+                disabled={action.busy}
+                onClick={() => setDeleting(null)}
+              >
+                {t("Batal", "Cancel")}
+              </button>
+              <button
+                type="button"
+                className="admin-primary"
+                disabled={action.busy}
+                onClick={() =>
+                  void action.run(async () => {
+                    await adminApi.delete("/users/" + deleting.id, {
+                      data: { confirm: true },
+                    });
+                    if (selected === deleting.id) setSelected(null);
+                    setDeleting(null);
+                    users.reload();
+                    toast.success(t("Akun dihapus", "Account deleted"));
+                  })
+                }
+              >
+                {t("Konfirmasi hapus", "Confirm deletion")}
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
       {selected && (
         <Dialog
           label={t("Detail akun", "Account detail")}
@@ -234,6 +482,8 @@ export function AdminUsers() {
                 <dd>{detail.data.client_id || "—"}</dd>
                 <dt>{t("Peran", "Role")}</dt>
                 <dd>{detail.data.role}</dd>
+                <dt>{t("Telepon", "Phone")}</dt>
+                <dd>{detail.data.phone || "—"}</dd>
                 <dt>{t("Klaim", "Claims")}</dt>
                 <dd>{detail.data.claims_count ?? 0}</dd>
                 <dt>{t("Tugas", "Assignments")}</dt>

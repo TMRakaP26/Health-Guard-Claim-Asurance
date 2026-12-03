@@ -1,6 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { beforeEach, afterEach, vi } from "vitest";
 import { transferableAbortController } from "node:util";
 // React Router uses Node's Request; its signal must come from the same realm.
 vi.stubGlobal(
@@ -32,6 +32,11 @@ function memoryStorage(): Storage {
 }
 vi.stubGlobal("localStorage", memoryStorage());
 vi.stubGlobal("sessionStorage", memoryStorage());
+beforeEach(() => {
+  URL.createObjectURL = vi.fn(() => "blob:test-preview");
+  URL.revokeObjectURL = vi.fn();
+  delete document.documentElement.dataset.theme;
+});
 afterEach(() => {
   cleanup();
   localStorage.clear();

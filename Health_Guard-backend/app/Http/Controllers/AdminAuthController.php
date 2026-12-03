@@ -35,8 +35,14 @@ class AdminAuthController extends Controller
         });
         $audit->record($admin, 'admin.login', 'admin_account', $admin->id, 'success', [], $request);
 
+        // Administrator tokens carry an explicit, short absolute expiry that
+        // Sanctum's guard enforces on every request, independently of the
+        // global API-token lifetime.
+        $expiresAt = now()->addMinutes(max(5, (int) config('healthguard.admin_session_minutes', 120)));
+
         return response()
-            ->json(['admin' => (new AdminResource($admin))->resolve(), 'token' => $admin->createToken('admin-portal')->plainTextToken])
+            ->json(['admin' => (new AdminResource($admin))->resolve(), 'expires_at' => $expiresAt->toIso8601String(),
+                'token' => $admin->createToken('admin-portal', ['admin'], $expiresAt)->plainTextToken])
             ->header('Cache-Control', 'no-store');
     }
 

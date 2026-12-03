@@ -69,6 +69,9 @@ export interface AdminUser {
   is_active: boolean;
   email_verified_at: string | null;
   two_factor_enabled: boolean;
+  phone?: string | null;
+  address?: string | null;
+  date_of_birth?: string | null;
   claims_count?: number;
   assignments_count?: number;
 }

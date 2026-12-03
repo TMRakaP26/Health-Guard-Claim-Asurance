@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Public analyst invitation acceptance. Administrator-facing invitation
- * creation lives in AdminPortalController behind the admin guard.
+ * Public invitation acceptance. Administrator-facing invitation creation lives
+ * in AdminPortalController behind the admin guard.
  */
 class AdminController extends Controller
 {
@@ -22,7 +22,11 @@ class AdminController extends Controller
             $invite = AnalystInvitation::where('token_hash', hash('sha256', $data['token']))->lockForUpdate()->first();
             abort_unless($invite && ! $invite->accepted_at && $invite->expires_at->isFuture(), 422, 'Invitation invalid or expired.');
             abort_if(User::where('email', $invite->email)->exists(), 409, 'This email already has an account.');
-            $user = User::create(['name' => $data['name'], 'email' => $invite->email, 'password' => Hash::make($data['password']), 'role' => 'analyst']);
+            // The invited role is fixed by the administrator who created the
+            // invitation. A client-supplied role is ignored, and "admin" can
+            // never be stored here.
+            abort_unless(in_array($invite->role, ['client', 'analyst'], true), 422, 'Invalid invitation role.');
+            $user = User::create(['name' => $data['name'], 'email' => $invite->email, 'password' => Hash::make($data['password']), 'role' => $invite->role]);
             $invite->update(['accepted_at' => now()]);
 
             return $user;

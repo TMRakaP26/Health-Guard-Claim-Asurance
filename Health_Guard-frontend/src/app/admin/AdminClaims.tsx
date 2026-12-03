@@ -94,7 +94,7 @@ export function AdminClaims() {
         )}
         {claims.data && claims.data.data.length > 0 && (
           <>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table>
                 <thead>
                   <tr>

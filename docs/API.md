@@ -24,7 +24,7 @@ Base URL: /api. JSON request/response; use Accept: application/json. All protect
 | POST /login | email,password,two_factor_code(optional; mandatory when configured). Returns {user,token}. |
 | POST /forgot-password | email. Requires FEATURE_EMAIL and configured mailer. Generic result regardless of account existence. |
 | POST /reset-password | email,token,password,password_confirmation. Revokes all tokens; reset token single-use. |
-| POST /invitations/accept | token64chars,name,password,password_confirmation. Creates analyst and returns {user,message}; no auth token. |
+| POST /invitations/accept | token64chars,name,password,password_confirmation. Creates the client/analyst role stored in the invitation (a caller-supplied role is ignored) and returns {user,message}; no auth token. |
 | POST /admin/login | Dedicated administrator login: email,password. Returns {admin,token}; generic credential error; rate-limited per IP and identity. The token belongs to AdminAccount and is rejected by every user endpoint. |
 
 Protected:
@@ -61,7 +61,7 @@ GET /claims/export (staff): same filters as list, ignores pagination. Streams CS
 | Method / path | Access, body and response |
 |---|---|
 | GET /claims/{id}/documents | Claim viewer → array of document resources |
-| POST /claims/{id}/documents | Owner; assigned analyst only for own message attachment. multipart file, optional request_id/message_id. PDF/JPG/PNG/DOC/DOCX actual MIME and extension,1byte–10MB. Foreign request/message rejected. request_id fulfillment owner only. Returns document201. |
+| POST /claims/{id}/documents | Owner; assigned analyst only for own message attachment. multipart file, optional request_id/message_id. PDF/JPG/JPEG/PNG actual MIME and extension,1byte–10MB. Foreign request/message rejected. request_id fulfillment owner only. Returns document201. |
 | GET /claims/{id}/documents/{documentId}/download | Claim viewer; private stream,no-store,nosniff. Does not accept another claim's document ID. |
 | GET /claims/{id}/messages | Claim viewer; page/per_page≤100 → paginated {id,body,created_at,user{id,name,role}|null,documents:[]} |
 | POST /claims/{id}/messages | Owner/assigned analyst; body1–4000 → {id,body,created_at}201. Attach file afterward with message_id. |
@@ -99,9 +99,12 @@ All routes below require an **AdminAccount** token (`auth:admin` + `admin.scope`
 | POST /admin/password | current_password,password(≥12 mixed case+numbers),password_confirmation → revokes every administrator token, reauthenticate=true. |
 | GET /admin/overview | Claim totals/amount/by_status, pending_overdue, unassigned, payment totals/by_status, account counts, recent claims and recent claim activity. Read-only aggregates. |
 | GET /admin/users | page,q,role=client/analyst → user resources + claims_count,assignments_count. Administrator identities are never included. |
+| POST /admin/users | name,email,role(client/analyst),is_active required; password+confirmation required; phone,address,date_of_birth optional. Returns UserResource 201. Creating an `admin` identity is rejected. |
 | GET /admin/users/{id} | Detail for a client/analyst account. |
+| PUT /admin/users/{id} | Full profile edit. Blank password preserves the hash. Role changes are refused with 409 once the account has claims or assignments. Password/email/role changes and deactivation revoke tokens; email changes clear verification. |
+| DELETE /admin/users/{id} | `confirm=true` required. 409 when the account has claims/assignments; otherwise photo, tokens and row are removed in one transaction. 204 on success. |
 | PATCH /admin/users/{id}/active | is_active boolean; revokes tokens on deactivation. Role is never accepted or changed. |
-| POST /admin/invitations | email unique across users and admin_accounts → {id,email,expires_at,invitation_url}; one-use secret, 24h, no-store. |
+| POST /admin/invitations | email unique across users and admin_accounts, role=client/analyst → {id,email,role,expires_at,invitation_url}; one-use secret, 24h, no-store. |
 | GET /admin/claims | page,q,status,date_from,date_to,sort(newest/oldest/amount_asc/amount_desc) → paginated claim summaries. |
 | GET /admin/claims/{id} | Claim summary + description/notes + document metadata + last 50 history entries + payment. No file download. |
 | GET /admin/claim-documents | Paginated metadata only (id,claim_id,file_name,mime_type,file_size,created_at). |
@@ -116,9 +119,15 @@ All routes below require an **AdminAccount** token (`auth:admin` + `admin.scope`
 | PATCH /admin/deletion-requests/{id} | status approved/rejected,review_notes1–2000,confirm=true. Approval requires enabled retention and no open claims. See RETENTION.md. |
 | GET /admin/settings | Read-only allowlisted configuration (limits, SLA, retention days, feature flags, frontend URL). |
 
-Every administrator mutation writes an `admin_audit_logs` row; passwords, tokens and payment references are redacted. There is no SQL console, generic table browser, credential display, document download or audit edit endpoint.
+Every administrator mutation writes an `admin_audit_logs` row in the same database transaction as the change, so a failed audit insert rolls the mutation back; passwords, tokens and payment references are redacted. There is no SQL console, generic table browser, credential display, document download or audit edit endpoint. Administrator tokens carry a short explicit `expires_at` (default 120 minutes) that Sanctum enforces; inactive administrators are rejected on every request.
 
 - GET /deletion-requests: own requests only for Client/Analyst; page.
 - POST /deletion-requests: reason≤2000 optional; one pending per user.
 
 Every API endpoint is throttled. Public login/register/reset endpoints additionally use named rate limits; exports limit5/minute. API token expiry default480minutes. Request ID response header is available for successful middleware traversal; no sensitive request body is logged.
+
+## Portal update — 28 November 2026
+
+- `POST /admin/invitations`: accepts `email` and optional `role` (`client` or `analyst`, default `analyst` for compatibility). Only admins may send invitations. The token is hashed, expires in 24 hours and can be accepted once. Apply migration `2026_11_28_000000_add_role_to_analyst_invitations`.
+- User resource includes `client_id` for clients, `analyst_id` for analysts, and `user_id` for all accounts. IDs are derived from the database ID and cannot be changed by profile updates. Staff receive `client_id: null`. BPJS remains a legacy API field but is absent from profile forms.
+- Login API continues enforcing 2FA for enrolled staff. The frontend requests the code in a separate dialog only after the API validates credentials and returns a `two_factor_code` validation error.

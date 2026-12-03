@@ -54,7 +54,7 @@ export function AdminDocuments() {
         )}
         {query.data && query.data.data.length > 0 && (
           <>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -142,7 +142,7 @@ export function AdminPayments() {
         )}
         {query.data && query.data.data.length > 0 && (
           <>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -278,7 +278,7 @@ export function AdminAuditLogs() {
         )}
         {query.data && query.data.data.length > 0 && (
           <>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0}>
               <table>
                 <thead>
                   <tr>

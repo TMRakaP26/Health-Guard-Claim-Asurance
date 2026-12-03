@@ -9,7 +9,7 @@ async function login(page: Page) {
   await page
     .getByLabel("Password", { exact: true })
     .fill("E2E-only-password-2026");
-  await page.getByRole("button", { name: "Selamat datang kembali" }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
   await expect(page).toHaveURL(/\/claims$/);
 }
 
@@ -56,7 +56,7 @@ test("loading, failed request, retry, empty results and expired session", async 
   expect(logout.ok()).toBeTruthy();
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Selamat datang kembali" }),
+    page.getByRole("heading", { name: "Masuk ke HealthGuard" }),
   ).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem("auth_token")),

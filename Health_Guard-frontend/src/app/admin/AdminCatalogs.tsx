@@ -52,7 +52,7 @@ export function AdminCatalogs() {
           <EmptyState title={t("Katalog masih kosong.", "The catalog is empty.")} />
         )}
         {rows && rows.length > 0 && (
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table>
               <thead>
                 <tr>

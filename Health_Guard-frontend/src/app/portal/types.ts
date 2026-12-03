@@ -11,6 +11,8 @@ export type Status = (typeof statuses)[number];
 export interface User {
   id: number;
   client_id?: string | null;
+  analyst_id?: string | null;
+  user_id?: string;
   name: string;
   email: string;
   role: Role;
