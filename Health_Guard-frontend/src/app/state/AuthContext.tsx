@@ -39,12 +39,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const r = await api.post<{ user: User; token: string }>(path, data);
     localStorage.setItem("auth_token", r.data.token);
     setUser(r.data.user);
-    if (r.data.user.role !== "admin")
-      addQuickUser({
-        name: r.data.user.name,
-        email: r.data.user.email,
-        role: r.data.user.role,
-      });
+    addQuickUser({
+      name: r.data.user.name,
+      email: r.data.user.email,
+      role: r.data.user.role,
+    });
   }
   async function logout() {
     await api.post("/logout");

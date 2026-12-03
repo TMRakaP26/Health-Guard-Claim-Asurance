@@ -59,7 +59,7 @@ class AccountController extends Controller
 
     public function setupTwoFactor(Request $request, TwoFactorService $totp)
     {
-        abort_unless($request->user()->isAnalyst() || $request->user()->isAdmin(), 403);
+        abort_unless($request->user()->isAnalyst(), 403);
         $data = $request->validate(['password' => 'required|string']);
         abort_unless(Hash::check($data['password'], $request->user()->password), 403, 'Incorrect password.');
         abort_if($request->user()->two_factor_confirmed_at, 409, 'Two-factor authentication is already enabled.');

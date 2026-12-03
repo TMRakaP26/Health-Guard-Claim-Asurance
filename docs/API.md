@@ -25,6 +25,7 @@ Base URL: /api. JSON request/response; use Accept: application/json. All protect
 | POST /forgot-password | email. Requires FEATURE_EMAIL and configured mailer. Generic result regardless of account existence. |
 | POST /reset-password | email,token,password,password_confirmation. Revokes all tokens; reset token single-use. |
 | POST /invitations/accept | token64chars,name,password,password_confirmation. Creates analyst and returns {user,message}; no auth token. |
+| POST /admin/login | Dedicated administrator login: email,password. Returns {admin,token}; generic credential error; rate-limited per IP and identity. The token belongs to AdminAccount and is rejected by every user endpoint. |
 
 Protected:
 - GET /user → user.
@@ -76,7 +77,7 @@ Messages require FEATURE_MESSAGES. Document metadata and filenames are only retu
 - DELETE /drafts/{id}: own draft only.
 - GET /catalog: authenticated → {providers:[],categories:[],features:{messages,payments,email,realtime,retention},max_amount}. Active records only. Provider: id,name,code,address,is_active. Category: id,name,code,diagnosis_code,coverage_rules,coverage_limit,is_active.
 - GET /claims/{id}/payment: viewer → {data:payment|null}, FEATURE_PAYMENTS required.
-- POST /claims/{id}/payment: admin only; status paid/settled,amount>0≤approved amount,reference≤100,paid_at≤now. Claim must be Approved/Partially Approved. First write paid; next write settled must preserve reference/amount. No further rewrite. Returns payment{id,claim_id,recorded_by,amount,status,reference,paid_at,settled_at,...}. Manual record only.
+- POST /admin/claims/{id}/payment: administrator portal only (same rules as before); status paid/settled,amount>0≤approved amount,reference≤100,paid_at≤now. Claim must be Approved/Partially Approved. First write paid; next write settled must preserve reference/amount. No further rewrite. Returns payment{id,claim_id,recorded_by,recorded_by_admin_id,amount,status,reference,paid_at,settled_at,...}. Manual record only. The user-facing POST /claims/{id}/payment no longer exists.
 
 ## Notifications, analytics and administration
 
@@ -85,13 +86,39 @@ Messages require FEATURE_MESSAGES. Document metadata and filenames are only retu
 - POST /notifications/{id}/read; POST /notifications/read-all. Foreign record returns404.
 - GET /notifications/stream: FEATURE_REALTIME only, bearer header. SSE data:{count} roughly3seconds, connection closes after20seconds. Client reconnects; fallback polling30seconds.
 - GET /analytics: staff; same claim filters → total,approved,approval_rate,average_decision_hours,by_status/by_provider/by_type arrays{label,count,amount}. See ADR for metric definitions.
-- GET /admin/users: admin,page,q → user resources + claims_count,assignments_count,pending_assignments,overdue_assignments.
-- PATCH /admin/users/{id}/active: is_active boolean. Cannot deactivate self/another admin; disabled user tokens revoked.
-- POST /admin/invitations: email unique → {id,email,expires_at,invitation_url}. URL contains one-use secret, valid24hours, no-store; share only with intended recipient.
-- GET /admin/catalog: all active/inactive catalog records.
-- POST /admin/catalog/{kind}, PUT /admin/catalog/{kind}/{id}; kind=providers/categories; name,code required; is_active optional. Provider address optional. Category diagnosis_code≤30,coverage_rules≤4000,coverage_limit decimal>0≤max optional.
-- GET /deletion-requests: own requests; admin sees all; page.
+- GET /analytics is analyst-only. The administrator overview exposes aggregates through `/admin/overview` instead.
+
+## Administrator portal
+
+All routes below require an **AdminAccount** token (`auth:admin` + `admin.scope`). A Client/Analyst token is rejected with 401; an administrator token is rejected by every user route.
+
+| Method / path | Behavior |
+|---|---|
+| GET /admin/me | Administrator identity: id,name,email,role=administrator,is_active,last_login_at. No password fields. |
+| POST /admin/logout | Revoke the current administrator token. |
+| POST /admin/password | current_password,password(≥12 mixed case+numbers),password_confirmation → revokes every administrator token, reauthenticate=true. |
+| GET /admin/overview | Claim totals/amount/by_status, pending_overdue, unassigned, payment totals/by_status, account counts, recent claims and recent claim activity. Read-only aggregates. |
+| GET /admin/users | page,q,role=client/analyst → user resources + claims_count,assignments_count. Administrator identities are never included. |
+| GET /admin/users/{id} | Detail for a client/analyst account. |
+| PATCH /admin/users/{id}/active | is_active boolean; revokes tokens on deactivation. Role is never accepted or changed. |
+| POST /admin/invitations | email unique across users and admin_accounts → {id,email,expires_at,invitation_url}; one-use secret, 24h, no-store. |
+| GET /admin/claims | page,q,status,date_from,date_to,sort(newest/oldest/amount_asc/amount_desc) → paginated claim summaries. |
+| GET /admin/claims/{id} | Claim summary + description/notes + document metadata + last 50 history entries + payment. No file download. |
+| GET /admin/claim-documents | Paginated metadata only (id,claim_id,file_name,mime_type,file_size,created_at). |
+| GET /admin/payments | page,status=paid/settled → payment records with public claim id. |
+| GET /admin/catalogs | All providers and categories, active or not. |
+| POST /admin/catalogs/{kind} | kind=providers/categories; name,code required; is_active optional. Provider address; category diagnosis_code≤30,coverage_rules≤4000,coverage_limit>0≤max. Unknown fields ignored. |
+| PUT /admin/catalogs/{kind}/{id} | Same rules; unique code ignoring self. |
+| DELETE /admin/catalogs/{kind}/{id} | 409 when any claim references the name; deactivate instead. |
+| GET /admin/notifications | System notifications, read-only, paginated. |
+| GET /admin/audit-logs | page,action → administrator action log with actor, target, outcome, redacted change summary. Immutable. |
+| GET /admin/deletion-requests | All deletion requests. |
+| PATCH /admin/deletion-requests/{id} | status approved/rejected,review_notes1–2000,confirm=true. Approval requires enabled retention and no open claims. See RETENTION.md. |
+| GET /admin/settings | Read-only allowlisted configuration (limits, SLA, retention days, feature flags, frontend URL). |
+
+Every administrator mutation writes an `admin_audit_logs` row; passwords, tokens and payment references are redacted. There is no SQL console, generic table browser, credential display, document download or audit edit endpoint.
+
+- GET /deletion-requests: own requests only for Client/Analyst; page.
 - POST /deletion-requests: reason≤2000 optional; one pending per user.
-- PATCH /admin/deletion-requests/{id}: status approved/rejected,review_notes1–2000,confirm=true. Approval requires enabled retention and no open claims. See RETENTION.md.
 
 Every API endpoint is throttled. Public login/register/reset endpoints additionally use named rate limits; exports limit5/minute. API token expiry default480minutes. Request ID response header is available for successful middleware traversal; no sensitive request body is logged.

@@ -23,7 +23,7 @@ Ditinjau terhadap kode pada **23 November 2026**. Base path API: `/api`. Runtime
 
 ```mermaid
 flowchart TD
-    request["HTTP /api"] --> middleware["Sanctum, akun aktif, throttle, role sesuai route"]
+    request["HTTP /api"] --> middleware["Guard sanctum/admin, akun aktif, throttle, role sesuai route"]
     middleware --> controller["Controller dan Form Request"]
     controller --> policy["Gate / Policy: ownership dan assignment"]
     policy --> service["Service domain atau transaksi controller"]
@@ -196,6 +196,8 @@ Tabel lain:
 
 | Tabel / identitas | Keterangan |
 |---|---|
+| `admin_accounts` | Satu baris instalasi (`singleton_key` unik); password hash, status aktif, last login. Bukan bagian `users` |
+| `admin_audit_logs` | Aktor administrator, action, target, outcome, change summary ter-redaksi; immutable |
 | `providers` | Kode unik, nama, alamat, aktif/nonaktif |
 | `claim_categories` | Kode unik, nama, diagnosis_code, coverage_rules, coverage_limit |
 | `claim_sequences` | `year` sebagai primary key, counter untuk ID klaim; dikunci saat create |
@@ -233,11 +235,12 @@ sequenceDiagram
     end
 ```
 
-- Publik hanya dapat mendaftar sebagai `client`. Staf dibuat melalui undangan/command tepercaya.
-- Klien membaca klaim sendiri; analis/admin dapat membaca semua klaim. Hanya assigned analyst boleh memutuskan; admin tidak mendapat override.
+- Publik hanya dapat mendaftar sebagai `client`. Analis dibuat lewat undangan; administrator adalah identitas tunggal terpisah (`admin_accounts`), bukan role pengguna.
+- Dua guard Sanctum yang dibatasi provider: `sanctum` hanya menerima token `users`, `admin` hanya menerima token `AdminAccount`. Token pengguna tidak dapat memanggil `/api/admin/*`, dan token administrator tidak dapat memanggil endpoint pengguna.
+- Klien membaca klaim sendiri; analis dapat membaca semua klaim. Hanya assigned analyst boleh memutuskan; administrator tidak mendapat override keputusan dan tidak dapat mengubah status klaim.
 - Token default 480 menit. Logout mencabut token saat ini; logout-all/password change mencabut seluruh token. Akun nonaktif tidak boleh melanjutkan akses.
-- TOTP tersedia untuk analis/admin: setup membutuhkan password, aktivasi membutuhkan konfirmasi kode; replay ditolak dan recovery code sekali pakai.
-- Login: 20 request/menit per IP serta 5/menit per kombinasi identitas+IP. Named limiter register: 5/menit/IP; API: 120/menit/user; ekspor: 5/menit/user. Sumber: [AppServiceProvider](app/Providers/AppServiceProvider.php).
+- TOTP tersedia untuk analis: setup membutuhkan password, aktivasi membutuhkan konfirmasi kode; replay ditolak dan recovery code sekali pakai. Administrator belum memiliki TOTP; gunakan password panjang dan batasi akses jaringan portal.
+- Login pengguna: 20 request/menit per IP serta 5/menit per kombinasi identitas+IP. Login administrator: 10/menit per IP serta 5/menit per akun+IP. Named limiter register: 5/menit/IP; API pengguna: 120/menit/user; API administrator: 180/menit/akun; ekspor: 5/menit/user. Sumber: [AppServiceProvider](app/Providers/AppServiceProvider.php).
 - Verifikasi email memakai signed URL dan akun yang cocok. Email notifikasi klaim mensyaratkan pengguna terverifikasi; endpoint klaim tidak memakai middleware wajib-verifikasi email.
 
 ## Kontrak dan modul API
@@ -253,11 +256,11 @@ Gunakan `Accept: application/json`; endpoint terlindungi membutuhkan `Authorizat
 | Kolaborasi | messages, document-requests | Owner/assigned analyst untuk pengiriman; admin hanya membaca |
 | Dokumen | documents; documents/{documentId}/download | Ownership dan pasangan klaim-dokumen harus cocok |
 | Draf | GET/POST drafts; PUT/DELETE drafts/{id} | Milik klien; data parsial, belum membuat klaim |
-| Katalog | GET catalog; admin/catalog/{kind} | Provider dan kategori aktif untuk pengguna |
-| Pembayaran | GET/POST claims/{id}/payment | Write admin, satu catatan, paid lalu settled |
+| Katalog | GET catalog; admin/catalogs/{kind} | Baca publik aktif; CRUD lewat portal administrator |
+| Pembayaran | GET claims/{id}/payment; POST admin/claims/{id}/payment | Write administrator, satu catatan, paid lalu settled |
 | Notifikasi | notifications, unread-count, read-all, stream | Hanya notifikasi akun sendiri |
-| Pelaporan | claims/export; analytics | Staf, filter seluruh dataset |
-| Administrasi | admin/users, active, invitations, deletion-requests | Role admin dan guard domain |
+| Pelaporan | claims/export; analytics | Analyst, filter seluruh dataset |
+| Administrasi | admin/login, admin/overview, admin/users, admin/claims, admin/payments, admin/catalogs, admin/audit-logs, admin/deletion-requests, admin/settings | Guard `admin` (AdminAccount) + `admin.scope`; audit wajib |
 
 Bentuk respons tidak seragam untuk semua endpoint:
 
@@ -371,7 +374,9 @@ Jalankan `php artisan <command> --help` sebelum pekerjaan data. Pada Docker, awa
 
 | Command | Tujuan / batas |
 |---|---|
-| `healthguard:create-admin` | Admin dari terminal tepercaya; password diminta tersembunyi |
+| `healthguard:create-admin <email> --name=...` | Membuat satu-satunya administrator; menolak bila sudah ada; password diminta tersembunyi (atau `ADMIN_PROVISION_PASSWORD`) |
+| `healthguard:admin:migrate-legacy --user=<id>` | Konversi eksplisit satu user lama `role=admin`; user dipertahankan dengan role `client`/`analyst` |
+| `healthguard:admin:reset-password` | Pemulihan password administrator oleh operator; mencabut semua token admin |
 | `healthguard:create-analyst` | Alternatif operator untuk pembuatan analis |
 | `healthguard:privatize-documents` | Pindahkan dokumen public lama ke private dengan verifikasi checksum |
 | `healthguard:backfill-history` | Snapshot migrasi yang jujur dan idempoten |
@@ -410,6 +415,7 @@ php vendor/bin/phpunit --display-warnings
 | ClaimFlow / ValidationBoundary | Keputusan, resubmit, batas field/nominal/pagination |
 | SecurityUpload | MIME, ekstensi, ukuran, foto dan dokumen privat |
 | ProductWorkflows | Histori, draf, pesan, permintaan dokumen, pembayaran, undangan, TOTP, reset, retensi, analytics |
+| AdminPortal | Singleton provisioning, konversi legacy, login admin, isolasi token, CRUD allowlisted, audit immutable, pembayaran |
 | MigrationAndLifecycle | Import/migrasi dan lifecycle; beberapa kasus khusus database |
 | E2E di frontend | Browser dengan API nyata serta SQLite/storage disposable |
 

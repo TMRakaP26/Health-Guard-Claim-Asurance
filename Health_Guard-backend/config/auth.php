@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AdminAccount;
 use App\Models\User;
 
 return [
@@ -42,6 +43,17 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Token guards are provider-scoped by Sanctum: a Client/Analyst token
+        // cannot authenticate `admin`, and an administrator token cannot
+        // authenticate normal API routes.
+        'sanctum' => [
+            'driver' => 'sanctum',
+            'provider' => 'users',
+        ],
+        'admin' => [
+            'driver' => 'sanctum',
+            'provider' => 'admins',
+        ],
     ],
 
     /*
@@ -65,6 +77,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'admins' => [
+            'driver' => 'eloquent',
+            'model' => AdminAccount::class,
         ],
 
         // 'users' => [

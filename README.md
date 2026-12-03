@@ -68,6 +68,7 @@ docker compose up -d --build --wait
 docker compose exec backend php artisan healthguard:create-admin admin@example.test --name="Administrator"
 ```
 
+Perintah tersebut menolak pembuatan akun kedua. Portal administrator: **http://localhost:8080/admin/login**.
 Buka **http://localhost:8080**. Frontend hanya bind ke loopback; backend dan database tidak membuka
 port host. Tidak ada akun demo otomatis. Runbook lengkap, migrasi dari SQLite, backup/restore dan
 catatan produksi: [DOCKER.md](DOCKER.md).
@@ -75,16 +76,32 @@ catatan produksi: [DOCKER.md](DOCKER.md).
 ### 3. VM Azure (Terraform, opsional)
 
 [main.tf](main.tf) memprovision resource group, VNet/subnet, NSG, public IP, NIC dan VM Ubuntu 24.04.
-Bootstrap memasang Docker, clone repository, membangun stack, dan memasang `healthguard-sync.timer`
-yang memeriksa `origin/main` setiap 10 menit (log di `/var/log/healthguard-sync.log`). VM memakai
-autentikasi password, SSH hanya dibuka jika `ssh_allowed_cidr` diisi, dan bootstrap belum memasang
-TLS. State Terraform berisi nilai sensitif dan tidak di-commit. Jalur ini membutuhkan review operator;
-baca [DOCKER.md](DOCKER.md#mode-operasi) sebelum menjalankannya.
+Bootstrap default memasang Docker, clone repository, membangun stack, dan memasang
+`healthguard-sync.timer` yang memeriksa `origin/main` setiap 10 menit (log di
+`/var/log/healthguard-sync.log`). VM memakai autentikasi password, SSH hanya dibuka jika
+`ssh_allowed_cidr` diisi, dan bootstrap belum memasang TLS. State Terraform berisi nilai sensitif dan
+tidak di-commit. Jalur ini membutuhkan review operator; baca
+[DOCKER.md](DOCKER.md#mode-operasi) sebelum menjalankannya.
+
+Untuk fase pengembangan yang butuh pull cepat tanpa build image container, aktifkan mode monolit:
+
+```bash
+terraform apply -var="monolith_mode=true"
+```
+
+Mode ini tetap memakai VM dan resource yang sama, tetapi tidak memasang Docker. nginx, PHP 8.3-FPM,
+Composer, Node 22 dan SQLite dipasang langsung di VM; frontend di-build ke
+`/var/www/healthguard-app`, API dilayani dari `/opt/healthguard/Health_Guard-backend/public`, dan timer
+yang sama menarik `origin/main` setiap 10 menit lalu hanya menjalankan Composer/migrasi atau
+`npm run build` untuk bagian yang berubah. Flag default `false` (Docker Compose). Mengubah flag ini
+mengganti VM karena `custom_data` bersifat immutable, jadi jangan mengaktifkannya pada VM yang datanya
+ingin dipertahankan.
 
 ## Arsitektur
 
 Topologi Docker Compose. Pada mode manual, container Nginx/Apache digantikan proses Vite dan
-`artisan serve` di host.
+`artisan serve` di host. Pada mode monolit Terraform, nginx host melayani hasil build Vite dan
+meneruskan `/api` serta `/storage` ke PHP-FPM.
 
 ```mermaid
 flowchart TB
@@ -113,10 +130,13 @@ Backend menegakkan otorisasi; menyembunyikan menu di frontend bukan kontrol keam
 |---|---|---|
 | `client` | Profil, draf, pengajuan klaim untuk pasien, unggah bukti, chat, pemantauan hasil | Hanya klaim miliknya; tidak boleh mengajukan ulang klaim `Approved` atau yang sudah dibayar |
 | `analyst` | Antrean, assignment, tinjauan bukti, permintaan dokumen, keputusan | Hanya keputusan atas klaim yang ditugaskan kepadanya |
-| `admin` | Akun staf, undangan analis, katalog, catatan pembayaran, review penghapusan | Tidak mendapat override keputusan analis |
+| Administrator (bukan role) | Satu akun di `admin_accounts`: portal pengguna/undangan, katalog, catatan pembayaran, audit dan retensi | Tidak dapat memutuskan klaim atau mengubah statusnya; tidak ada registrasi/undangan administrator |
 
-Registrasi publik hanya membuat `client`. Analis dibuat lewat undangan admin atau command operator;
-admin pertama dibuat dari terminal.
+Registrasi publik hanya membuat `client`. Analis dibuat lewat undangan administrator atau command
+operator. Administrator adalah **satu identitas tunggal per instalasi** di tabel `admin_accounts` dengan
+guard sendiri; akun ini dibuat dari terminal dan masuk melalui `/admin/login`, bukan lewat navigasi
+Klien/Analis. Token administrator tidak dapat memanggil endpoint pengguna, dan token Klien/Analis tidak
+dapat memanggil `/api/admin/*`. Lihat [rencana implementasi](docs/implementation/admin-portal-and-ui-overhaul-plan.md).
 
 Alur utama: klien mengisi formulir empat langkah (identitas pasien, layanan dan nominal, dokumen,
 tinjauan) → API membuat klaim `Pending` beserta histori → dokumen diunggah per berkas dan dapat

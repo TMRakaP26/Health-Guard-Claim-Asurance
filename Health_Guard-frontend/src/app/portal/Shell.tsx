@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Dialog } from "./Dialog";
-import { Link, Navigate, Outlet, useNavigate, useLocation } from "react-router";
+import {
+  Link,
+  NavLink,
+  Navigate,
+  Outlet,
+  useNavigate,
+  useLocation,
+} from "react-router";
 import { useAuth } from "../state/AuthContext";
 import { useLocale } from "./locale";
 import { Feedback, date, Pager, useAction, useQuery } from "./shared";
@@ -78,39 +85,36 @@ export function Shell() {
       />
     );
   const navigation = (
-        <nav aria-label={t("Navigasi utama", "Main navigation")}>
-          <Link to="/claims">{t("Daftar klaim", "Claims")}</Link>
-          {user.role === "client" && (
-            <>
-              <Link to="/claims/new">{t("Ajukan klaim", "New claim")}</Link>
-              <Link to="/drafts">{t("Draf tersimpan", "Saved drafts")}</Link>
-            </>
-          )}
-          {user.role === "analyst" && (
-            <>
-              <Link to="/claims?scope=unassigned">
-                {t("Belum ditugaskan", "Unassigned")}
-              </Link>
-              <Link to="/claims?scope=assigned">
-                {t("Tugas saya", "My assignments")}
-              </Link>
-            </>
-          )}
-          {user.role !== "client" && (
-            <Link to="/analytics">{t("Analitik", "Analytics")}</Link>
-          )}
-          {user.role === "admin" && (
-            <Link to="/admin">{t("Administrasi", "Administration")}</Link>
-          )}
-          <Link to="/notifications">
-            {t("Notifikasi", "Notifications")}{" "}
-            <span className="badge">{count}</span>
-          </Link>
-          <Link to="/profile">
-            {t("Profil & keamanan", "Profile & security")}
-          </Link>
-          <Link to="/guide">{t("Panduan", "Guide")}</Link>
-        </nav>
+    <nav aria-label={t("Navigasi utama", "Main navigation")}>
+      <NavLink to="/claims">{t("Daftar klaim", "Claims")}</NavLink>
+      {user.role === "client" && (
+        <>
+          <NavLink to="/claims/new">{t("Ajukan klaim", "New claim")}</NavLink>
+          <NavLink to="/drafts">{t("Draf tersimpan", "Saved drafts")}</NavLink>
+        </>
+      )}
+      {user.role === "analyst" && (
+        <>
+          <NavLink to="/claims?scope=unassigned">
+            {t("Belum ditugaskan", "Unassigned")}
+          </NavLink>
+          <NavLink to="/claims?scope=assigned">
+            {t("Tugas saya", "My assignments")}
+          </NavLink>
+        </>
+      )}
+      {user.role === "analyst" && (
+        <NavLink to="/analytics">{t("Analitik", "Analytics")}</NavLink>
+      )}
+      <NavLink to="/notifications">
+        {t("Notifikasi", "Notifications")}{" "}
+        <span className="badge">{count}</span>
+      </NavLink>
+      <NavLink to="/profile">
+        {t("Profil & keamanan", "Profile & security")}
+      </NavLink>
+      <NavLink to="/guide">{t("Panduan", "Guide")}</NavLink>
+    </nav>
   );
   return (
     <div className="app-shell">
@@ -119,8 +123,28 @@ export function Shell() {
       </a>
       <aside className="sidebar">
         <Link className="brand" to="/claims">
-          ✚ HealthGuard
+          <span className="brand-mark" aria-hidden="true">
+            HG
+          </span>
+          <span>
+            <strong>HealthGuard</strong>
+            <small>{t("Portal klaim", "Claims portal")}</small>
+          </span>
         </Link>
+        <div className="sidebar-identity">
+          <span className="sidebar-avatar" aria-hidden="true">
+            {user.name.slice(0, 1).toUpperCase()}
+          </span>
+          <div>
+            <strong>{user.name}</strong>
+            <small>
+              {user.role === "analyst"
+                ? t("Analis", "Analyst")
+                : t("Klien", "Client")}
+            </small>
+          </div>
+        </div>
+        <div className="desktop-navigation">{navigation}</div>
         <button
           className="mobile-menu-toggle"
           aria-haspopup="dialog"
@@ -129,12 +153,10 @@ export function Shell() {
         >
           {t("Buka menu", "Open menu")}
         </button>
-        <p>
-          {user.name}
-          <br />
-          <small>{user.role}</small>
-        </p>
-        <div className="desktop-navigation">{navigation}</div>
+        <div className="sidebar-footer">
+          <span>{t("HealthGuard", "HealthGuard")}</span>
+          <small>{t("Klaim kesehatan, lebih jelas.", "Health claims, made clear.")}</small>
+        </div>
       </aside>
       {menuOpen && (
         <Dialog label={t("Menu navigasi", "Navigation menu")} onClose={() => setMenuOpen(false)}>
@@ -148,6 +170,14 @@ export function Shell() {
       )}
       <main id="main" className="main">
         <header className="topbar">
+          <div className="topbar-title">
+            <span className="eyebrow">{t("Ruang kerja", "Workspace")}</span>
+            <strong>
+              {user.role === "analyst"
+                ? t("Operasional analis", "Analyst operations")
+                : t("Akun klien", "Client account")}
+            </strong>
+          </div>
           <div
             className="locale-switch"
             role="group"
@@ -174,8 +204,10 @@ export function Shell() {
             {t("Keluar", "Sign out")}
           </button>
         </header>
-        <Feedback error={action.error} />
-        <Outlet />
+        <div className="page">
+          <Feedback error={action.error} />
+          <Outlet />
+        </div>
       </main>
     </div>
   );

@@ -50,6 +50,18 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
         RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by('register:'.$request->ip()));
+        // Administrator login is rate-limited per IP and per account/IP pair,
+        // and always answers with a generic credential error.
+        RateLimiter::for('admin-login', function (Request $request) {
+            $email = $request->input('email');
+            $identity = is_string($email) ? strtolower(trim($email)) : '';
+
+            return [
+                Limit::perMinute(10)->by('admin-login-ip:'.$request->ip()),
+                Limit::perMinute(5)->by('admin-login-account:'.hash('sha256', $identity.'|'.$request->ip())),
+            ];
+        });
+        RateLimiter::for('admin-api', fn (Request $request) => Limit::perMinute(180)->by('admin-api:'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by('api:'.($request->user()?->id ?? $request->ip())));
     }
 }

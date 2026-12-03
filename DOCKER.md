@@ -2,23 +2,27 @@
 
 ## Mode operasi
 
-Ada dua jalur runtime. Catat hasilnya terpisah: lulus di satu jalur bukan bukti untuk jalur lain.
+Ada tiga jalur runtime. Catat hasilnya terpisah: lulus di satu jalur bukan bukti untuk jalur lain.
 
 | Mode | Dipakai untuk | Ringkas |
 |---|---|---|
 | **Manual tanpa Docker** | Pengembangan harian dan pengujian manual tahap awal | Repository di-pull/disalin ke VM atau workstation, lalu API Laravel dan SPA Vite dijalankan langsung dengan PHP, Composer, Node/npm dan MySQL atau SQLite. **Docker Desktop tidak diperlukan** dan bukan prasyarat proyek. Langkah: [backend](Health_Guard-backend/README.md#pengembangan-lokal), [frontend](Health_Guard-frontend/README.md#pengembangan-lokal). |
 | **Docker Compose di VM** | Verifikasi container dan deployment | Seluruh isi dokumen ini. Dijalankan pada VM Azure atau mesin lain yang memang memiliki Docker Engine. |
+| **Monolit di VM Azure** (`terraform apply -var="monolith_mode=true"`) | Iterasi cepat saat pengembangan | VM yang sama tanpa Docker: nginx + PHP 8.3-FPM + SQLite, frontend di-build ke `/var/www/healthguard-app`, auto-pull `origin/main` setiap 10 menit tanpa build image. Default `monolith_mode=false` (Docker Compose). Mengubah flag mengganti VM. |
 
-`main.tf` memprovision VM Azure: bootstrap memasang Docker, clone repository, membangun stack, lalu
-memasang timer yang memeriksa `origin/main` setiap 10 menit. Detail runtime mode manual di VM (versi
-PHP/Node/MySQL, service manager, lokasi checkout) **UNKNOWN** — belum tercatat di repository; catat
-saat audit Stage A dan jangan mengasumsikannya.
+`main.tf` memprovision VM Azure. Bootstrap default memasang Docker, clone repository, membangun stack,
+lalu memasang timer yang memeriksa `origin/main` setiap 10 menit. Dengan
+`-var="monolith_mode=true"`, bootstrap yang sama tidak memasang Docker: PHP-FPM/nginx/SQLite berjalan
+langsung di host dan timer hanya menjalankan Composer/migrasi atau `npm run build` untuk bagian yang
+berubah. Detail runtime mode manual di VM di luar bootstrap Terraform (versi PHP/Node/MySQL, service
+manager, lokasi checkout) **UNKNOWN** — belum tercatat di repository; catat saat audit Stage A dan
+jangan mengasumsikannya.
 
 ## Instalasi baru
 
 1. Salin root `.env.example` ke `.env`. Untuk produksi, set `APP_ENV=production`, `PUBLIC_URL=https://nama-host`, password DB/root unik dan kuat (minimal 16 karakter untuk DB).
 2. `docker compose up -d --build --wait`.
-3. Buat admin: `docker compose exec backend php artisan healthguard:create-admin admin@example.test --name="Administrator"`.
+3. Buat administrator tunggal: `docker compose exec backend php artisan healthguard:create-admin admin@example.test --name="Administrator"`. Perintah ini menolak jika akun sudah ada; password diminta secara tersembunyi dan tidak pernah dicetak. Portal administrator berada di `/admin/login`, terpisah dari akun Klien/Analis. Untuk instalasi yang masih memiliki `users.role=admin`, jalankan `docker compose exec backend php artisan healthguard:admin:migrate-legacy --user=<id>` sebelum migrate berikutnya.
 4. Buka localhost:8080. Port hanya bind loopback; gunakan reverse proxy TLS untuk akses publik.
 
 Volume: `dbdata` (MySQL), `appdata` (APP_KEY), `storage` (dokumen/foto). APP_KEY dibuat sekali dan dipertahankan saat restart. APP_KEY eksplisit yang berbeda dengan key tersimpan menyebabkan startup ditolak. Jangan membuat key baru saat memulihkan database dengan data 2FA terenkripsi.

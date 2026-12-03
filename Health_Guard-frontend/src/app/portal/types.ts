@@ -1,4 +1,5 @@
-export type Role = "client" | "analyst" | "admin";
+// Administrator is a separate identity and is never an assignable user role.
+export type Role = "client" | "analyst";
 export const statuses = [
   "Pending",
   "Approved",

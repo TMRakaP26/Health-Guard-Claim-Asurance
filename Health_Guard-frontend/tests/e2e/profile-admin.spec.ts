@@ -13,6 +13,20 @@ async function login(page: Page, role: string) {
   await expect(page).toHaveURL(/\/claims$/);
 }
 
+async function loginAdmin(page: Page) {
+  await page.goto("/admin/login");
+  await page
+    .getByLabel("Email", { exact: true })
+    .fill("admin@e2e.example.test");
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill("E2E-only-password-2026");
+  await page
+    .getByRole("button", { name: "Masuk sebagai administrator" })
+    .click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
 test("profile details persist and client pages have no axe violations", async ({
   page,
 }, testInfo) => {
@@ -61,39 +75,41 @@ test("profile details persist and client pages have no axe violations", async ({
   }
 });
 
-test("admin catalog persists and administration has distinct landmarks", async ({
+test("admin portal is separate, persists catalogs and stays responsive", async ({
   page,
 }, testInfo) => {
   const code = `QA-PROVIDER-${testInfo.retry}`;
-  await login(page, "admin");
-  await page.goto("/admin");
+  await loginAdmin(page);
   await expect(
-    page.getByRole("heading", { name: "Administrasi", exact: true }),
+    page.getByRole("heading", { name: "Ikhtisar operasional", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Memuat / Loading…", { exact: true }),
   ).toHaveCount(0);
+
+  // The normal portal never exposes administrator navigation.
+  await page.goto("/claims");
+  await expect(
+    page.getByRole("link", { name: "Administrasi", exact: true }),
+  ).toHaveCount(0);
+
+  await page.goto("/admin/catalogs");
+  await expect(
+    page.getByRole("heading", { name: "Katalog layanan", exact: true }),
+  ).toBeVisible();
   await page.getByLabel("Kode", { exact: true }).fill(code);
   await page.getByLabel("Nama", { exact: true }).fill("QA Fixture Hospital");
   await page
     .getByLabel("Alamat", { exact: true })
     .fill("Alamat provider fixture");
   await page.getByRole("button", { name: "Tambah", exact: true }).click();
-  await expect(
-    page.getByRole("button", {
-      name: `${code} · QA Fixture Hospital · Active`,
-      exact: true,
-    }),
-  ).toBeVisible();
+  await expect(page.getByText(code, { exact: true })).toBeVisible();
   await page.reload();
+  await expect(page.getByText(code, { exact: true })).toBeVisible();
+
+  await page.goto("/admin/users");
   await expect(
-    page.getByRole("button", {
-      name: `${code} · QA Fixture Hospital · Active`,
-      exact: true,
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Halaman pengguna", exact: true }),
+    page.getByRole("heading", { name: "Akun Klien & Analis", exact: true }),
   ).toBeVisible();
   const userPages = page.getByRole("navigation", {
     name: "Halaman pengguna",
@@ -102,17 +118,13 @@ test("admin catalog persists and administration has distinct landmarks", async (
   await expect(
     userPages.getByRole("button", { name: "Halaman sebelumnya" }),
   ).toBeDisabled();
-  await expect(
-    userPages.getByRole("button", { name: "Halaman berikutnya" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("navigation", {
-      name: "Halaman permintaan penghapusan",
-      exact: true,
-    }),
-  ).toBeVisible();
+
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin/catalogs");
+    await expect(
+      page.getByRole("heading", { name: "Katalog layanan", exact: true }),
+    ).toBeVisible();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth + 1,
@@ -124,25 +136,11 @@ test("admin catalog persists and administration has distinct landmarks", async (
       fullPage: true,
     });
   }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin/users");
   await page.getByRole("button", { name: "EN", exact: true }).click();
   await expect(
     page.getByRole("navigation", { name: "User pages", exact: true }),
-  ).toBeVisible();
-  const englishUserPages = page.getByRole("navigation", {
-    name: "User pages",
-    exact: true,
-  });
-  await expect(
-    englishUserPages.getByRole("button", { name: "Previous page" }),
-  ).toBeDisabled();
-  await expect(
-    englishUserPages.getByRole("button", { name: "Next page" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("navigation", {
-      name: "Deletion request pages",
-      exact: true,
-    }),
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

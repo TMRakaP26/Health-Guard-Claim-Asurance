@@ -5,11 +5,27 @@ import { ClaimList } from "./portal/ClaimList";
 import { ClaimDetail } from "./portal/ClaimDetail";
 import { ClaimForm, Drafts } from "./portal/ClaimForm";
 import { Profile, VerifyEmail } from "./portal/Profile";
-import { Admin, Analytics } from "./portal/Admin";
+import { Analytics } from "./portal/Admin";
+import { AdminShell } from "./admin/AdminShell";
+import { AdminLogin } from "./admin/AdminLogin";
+import { AdminOverview } from "./admin/AdminOverview";
+import { AdminUsers } from "./admin/AdminUsers";
+import { AdminClaims, AdminClaimDetail } from "./admin/AdminClaims";
+import { AdminCatalogs } from "./admin/AdminCatalogs";
+import {
+  AdminAuditLogs,
+  AdminDocuments,
+  AdminNotifications,
+  AdminPayments,
+  AdminRetention,
+  AdminSettings,
+} from "./admin/AdminOperations";
+
 function LegacyReview() {
   const { id } = useParams();
   return <Navigate to={"/claims/" + id} replace />;
 }
+
 export const router = createBrowserRouter([
   ...[
     "/",
@@ -18,6 +34,25 @@ export const router = createBrowserRouter([
     "/reset-password",
     "/accept-invitation",
   ].map((path) => ({ path, Component: AuthPage })),
+  // The administrator portal has its own login, layout and session.
+  { path: "/admin/login", Component: AdminLogin },
+  {
+    path: "/admin",
+    Component: AdminShell,
+    children: [
+      { index: true, Component: AdminOverview },
+      { path: "users", Component: AdminUsers },
+      { path: "claims", Component: AdminClaims },
+      { path: "claims/:id", Component: AdminClaimDetail },
+      { path: "claims-documents", Component: AdminDocuments },
+      { path: "payments", Component: AdminPayments },
+      { path: "catalogs", Component: AdminCatalogs },
+      { path: "notifications", Component: AdminNotifications },
+      { path: "audit-logs", Component: AdminAuditLogs },
+      { path: "deletion-requests", Component: AdminRetention },
+      { path: "settings", Component: AdminSettings },
+    ],
+  },
   {
     Component: Shell,
     children: [
@@ -30,7 +65,6 @@ export const router = createBrowserRouter([
       { path: "/profile", Component: Profile },
       { path: "/guide", Component: Guide },
       { path: "/analytics", Component: Analytics },
-      { path: "/admin", Component: Admin },
       { path: "/verify-email", Component: VerifyEmail },
       { path: "/client", element: <Navigate to="/claims" replace /> },
       {
@@ -59,8 +93,10 @@ export const router = createBrowserRouter([
     path: "*",
     element: (
       <main className="main">
-        <h1>404</h1>
-        <Link to="/claims">HealthGuard</Link>
+        <div className="page">
+          <h1>404</h1>
+          <Link to="/claims">HealthGuard</Link>
+        </div>
       </main>
     ),
   },

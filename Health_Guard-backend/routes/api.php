@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminPortalController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
@@ -27,6 +29,10 @@ Route::post('/forgot-password', [AccountController::class, 'forgot'])->middlewar
 Route::post('/reset-password', [AccountController::class, 'reset'])->middleware('throttle:register');
 Route::post('/invitations/accept', [AdminController::class, 'accept'])->middleware('throttle:register');
 
+// Dedicated administrator authentication. Tokens are AdminAccount tokens and
+// are rejected by every Client/Analyst endpoint.
+Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:admin-login');
+
 // Protected routes
 Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function () {
     // Auth
@@ -46,15 +52,6 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/analytics', [AnalyticsController::class, 'index']);
     Route::get('/deletion-requests', [RetentionController::class, 'index']);
     Route::post('/deletion-requests', [RetentionController::class, 'request']);
-    Route::middleware('role:admin')->prefix('admin')->group(function () {
-        Route::get('/users', [AdminController::class, 'users']);
-        Route::patch('/users/{id}/active', [AdminController::class, 'active']);
-        Route::post('/invitations', [AdminController::class, 'invite']);
-        Route::get('/catalog', [CatalogController::class, 'manage']);
-        Route::post('/catalog/{kind}', [CatalogController::class, 'save']);
-        Route::put('/catalog/{kind}/{id}', [CatalogController::class, 'save']);
-        Route::patch('/deletion-requests/{id}', [RetentionController::class, 'review']);
-    });
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'me']);
     Route::put('/user', [AuthController::class, 'updateProfile']);
@@ -75,7 +72,6 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/claims/{id}/document-requests', [CollaborationController::class, 'documentRequests']);
     Route::post('/claims/{id}/document-requests', [CollaborationController::class, 'requestDocument']);
     Route::get('/claims/{id}/payment', [PaymentController::class, 'show']);
-    Route::post('/claims/{id}/payment', [PaymentController::class, 'record']);
     Route::put('/claims/{id}', [ClaimController::class, 'update']);
     Route::patch('/claims/{id}/status', [ClaimController::class, 'updateStatus'])->middleware('role:analyst');
 
@@ -90,4 +86,37 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:api'])->group(function ()
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+});
+
+// Administrator portal API. `auth:admin` is provider-scoped to AdminAccount and
+// `admin.scope` re-checks the identity type and active flag.
+Route::middleware(['auth:admin', 'admin.scope', 'throttle:admin-api'])->prefix('admin')->group(function () {
+    Route::get('/me', [AdminAuthController::class, 'me']);
+    Route::post('/logout', [AdminAuthController::class, 'logout']);
+    Route::post('/password', [AdminAuthController::class, 'changePassword']);
+
+    Route::get('/overview', [AdminPortalController::class, 'overview']);
+
+    Route::get('/users', [AdminPortalController::class, 'users']);
+    Route::get('/users/{id}', [AdminPortalController::class, 'showUser'])->whereNumber('id');
+    Route::patch('/users/{id}/active', [AdminPortalController::class, 'updateUser'])->whereNumber('id');
+    Route::post('/invitations', [AdminPortalController::class, 'invite']);
+
+    Route::get('/claims', [AdminPortalController::class, 'claims']);
+    Route::get('/claims/{claimId}', [AdminPortalController::class, 'claim']);
+    Route::post('/claims/{claimId}/payment', [AdminPortalController::class, 'recordPayment']);
+
+    Route::get('/claim-documents', [AdminPortalController::class, 'documents']);
+    Route::get('/payments', [AdminPortalController::class, 'payments']);
+
+    Route::get('/catalogs', [AdminPortalController::class, 'catalogs']);
+    Route::post('/catalogs/{kind}', [AdminPortalController::class, 'storeCatalog']);
+    Route::put('/catalogs/{kind}/{id}', [AdminPortalController::class, 'updateCatalog'])->whereNumber('id');
+    Route::delete('/catalogs/{kind}/{id}', [AdminPortalController::class, 'destroyCatalog'])->whereNumber('id');
+
+    Route::get('/notifications', [AdminPortalController::class, 'notifications']);
+    Route::get('/audit-logs', [AdminPortalController::class, 'auditLogs']);
+    Route::get('/deletion-requests', [AdminPortalController::class, 'deletionRequests']);
+    Route::patch('/deletion-requests/{id}', [AdminPortalController::class, 'reviewDeletion'])->whereNumber('id');
+    Route::get('/settings', [AdminPortalController::class, 'settings']);
 });

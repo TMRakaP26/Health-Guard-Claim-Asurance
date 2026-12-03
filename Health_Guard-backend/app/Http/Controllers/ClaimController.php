@@ -28,7 +28,7 @@ class ClaimController extends Controller
         }
         $scope ??= $request->input('scope', 'all');
         if ($scope !== 'all') {
-            abort_unless($request->user()->isAnalyst() || $request->user()->isAdmin(), 403);
+            abort_unless($request->user()->isAnalyst(), 403);
             if ($scope === 'assigned') {
                 $query->where('assigned_to', $request->user()->id);
             }
@@ -134,7 +134,7 @@ class ClaimController extends Controller
 
     public function export(ClaimListRequest $request)
     {
-        abort_unless($request->user()->isAnalyst() || $request->user()->isAdmin(), 403);
+        abort_unless($request->user()->isAnalyst(), 403);
         $query = $this->query($request)->with('assignedAnalyst')->orderBy('id');
 
         return response()->streamDownload(function () use ($query) {

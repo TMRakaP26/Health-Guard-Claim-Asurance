@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ActiveUser;
 use App\Http\Middleware\AuditRequest;
+use App\Http\Middleware\EnsureAdminAccount;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'active' => ActiveUser::class,
+            'admin.scope' => EnsureAdminAccount::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

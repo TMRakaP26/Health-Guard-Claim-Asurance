@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminAccount;
 use App\Models\User;
 use App\Services\ClaimService;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -141,7 +142,7 @@ class MigrationAndLifecycleTest extends TestCase
         $claim = $this->postJson('/api/claims', ['client_name' => 'Test', 'provider_name' => 'Test', 'type' => 'Test', 'amount' => 10])->assertCreated()->json('claim_id');
         DB::table('claims')->where('claim_id', $claim)->update(['status' => 'Rejected']);
         $id = $this->postJson('/api/deletion-requests', ['reason' => 'Delete'])->assertCreated()->json('id');
-        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        Sanctum::actingAs(AdminAccount::factory()->create(), ['*'], 'admin');
         $this->patchJson('/api/admin/deletion-requests/'.$id, ['status' => 'approved', 'review_notes' => 'Approved test policy', 'confirm' => true])->assertOk()->assertJsonPath('user_id', null);
         $this->assertDatabaseMissing('users', ['id' => $client->id]);
         $this->assertDatabaseCount('claims', 0);

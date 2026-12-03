@@ -9,7 +9,7 @@ class AnalyticsController extends Controller
 {
     public function index(ClaimListRequest $request, ClaimController $claims)
     {
-        abort_unless($request->user()->isAnalyst() || $request->user()->isAdmin(), 403);
+        abort_unless($request->user()->isAnalyst(), 403);
         $query = $claims->query($request);
         $total = (clone $query)->count();
         $approved = (clone $query)->whereIn('status', ['Approved', 'Partially Approved'])->count();

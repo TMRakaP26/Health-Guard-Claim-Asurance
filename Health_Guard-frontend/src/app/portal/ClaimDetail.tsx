@@ -80,11 +80,7 @@ export function ClaimDetail() {
     !!claim && (user?.id === claim.user_id || user?.id === claim.assigned_to);
   const canDecide = user?.role === "analyst" && user?.id === claim?.assigned_to;
   const roleLabel = (role?: string) =>
-    role === "analyst"
-      ? t("Analis", "Analyst")
-      : role === "admin"
-        ? "Admin"
-        : t("Klien", "Client");
+    role === "analyst" ? t("Analis", "Analyst") : t("Klien", "Client");
   function reload() {
     query.reload();
     history.reload();
@@ -588,72 +584,12 @@ export function ClaimDetail() {
                   {t("Belum ada pembayaran tercatat", "No payment recorded")}
                 </p>
               )}
-              {user?.role === "admin" &&
-                ["Approved", "Partially Approved"].includes(claim.status) &&
-                payment.data?.data?.status !== "settled" && (
-                  <form
-                    onSubmit={(e) => {
-                      const body = formValues(e);
-                      if (
-                        window.confirm(
-                          t(
-                            "Simpan catatan pembayaran ini?",
-                            "Save this payment record?",
-                          ),
-                        )
-                      )
-                        void action.run(async () => {
-                          await api.post("/claims/" + id + "/payment", body);
-                          reload();
-                        });
-                    }}
-                  >
-                    <input
-                      type="hidden"
-                      name="status"
-                      value={payment.data?.data ? "settled" : "paid"}
-                    />
-                    <Field label={t("Nominal (IDR)", "Amount (IDR)")}>
-                      <input
-                        name="amount"
-                        type="number"
-                        min=".01"
-                        step=".01"
-                        max={claim.approved_amount || claim.amount}
-                        required
-                        defaultValue={
-                          payment.data?.data?.amount ||
-                          claim.approved_amount ||
-                          ""
-                        }
-                        readOnly={!!payment.data?.data}
-                      />
-                    </Field>
-                    <Field label={t("Referensi", "Reference")}>
-                      <input
-                        name="reference"
-                        required
-                        maxLength={100}
-                        defaultValue={payment.data?.data?.reference || ""}
-                        readOnly={!!payment.data?.data}
-                      />
-                    </Field>
-                    <Field label={t("Tanggal pembayaran", "Payment date")}>
-                      <input
-                        type="date"
-                        name="paid_at"
-                        required
-                        defaultValue={payment.data?.data?.paid_at?.slice(0, 10)}
-                        readOnly={!!payment.data?.data}
-                      />
-                    </Field>
-                    <button disabled={action.busy}>
-                      {payment.data?.data
-                        ? t("Tandai settled", "Mark settled")
-                        : t("Catat pembayaran", "Record payment")}
-                    </button>
-                  </form>
+              <p className="hint">
+                {t(
+                  "Pencatatan pembayaran dilakukan administrator melalui portal administrasi.",
+                  "Payment records are entered by the administrator in the administration portal.",
                 )}
+              </p>
             </section>
           )}
           <section className="panel">

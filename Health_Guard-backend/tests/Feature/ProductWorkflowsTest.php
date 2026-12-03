@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AdminAccount;
 use App\Models\Claim;
 use App\Models\ClaimHistory;
 use App\Models\User;
@@ -130,21 +131,23 @@ class ProductWorkflowsTest extends TestCase
         $this->postJson("/api/claims/$id/assign")->assertOk();
         $this->patchJson("/api/claims/$id/status", ['status' => 'Approved'])->assertOk();
         $data = ['status' => 'paid', 'amount' => 500, 'reference' => 'BANK-TEST', 'paid_at' => now()->toDateString()];
-        $this->postJson("/api/claims/$id/payment", $data)->assertForbidden();
-        Sanctum::actingAs($this->person('admin'));
-        $this->postJson("/api/claims/$id/payment", array_replace($data, ['amount' => 501]))->assertUnprocessable();
-        $this->postJson("/api/claims/$id/payment", $data)->assertOk();
-        $this->postJson("/api/claims/$id/payment", $data)->assertConflict();
-        $this->postJson("/api/claims/$id/payment", array_replace($data, ['status' => 'settled', 'reference' => 'OTHER']))->assertUnprocessable();
-        $this->postJson("/api/claims/$id/payment", array_replace($data, ['status' => 'settled']))->assertOk();
+        $this->postJson("/api/admin/claims/$id/payment", $data)->assertUnauthorized();
+        $admin = AdminAccount::factory()->create();
+        Sanctum::actingAs($admin, ['*'], 'admin');
+        $this->postJson("/api/admin/claims/$id/payment", array_replace($data, ['amount' => 501]))->assertUnprocessable();
+        $this->postJson("/api/admin/claims/$id/payment", $data)->assertOk();
+        $this->postJson("/api/admin/claims/$id/payment", $data)->assertConflict();
+        $this->postJson("/api/admin/claims/$id/payment", array_replace($data, ['status' => 'settled', 'reference' => 'OTHER']))->assertUnprocessable();
+        $this->postJson("/api/admin/claims/$id/payment", array_replace($data, ['status' => 'settled']))->assertOk();
+        $this->assertDatabaseHas('claim_payments', ['recorded_by_admin_id' => $admin->id]);
         Sanctum::actingAs($analyst);
         $this->patchJson("/api/claims/$id/status", ['status' => 'Rejected', 'notes' => 'change'])->assertConflict();
     }
 
     public function test_invitation_single_use_and_disable_revokes_tokens(): void
     {
-        $admin = $this->person('admin');
-        Sanctum::actingAs($admin);
+        $admin = AdminAccount::factory()->create();
+        Sanctum::actingAs($admin, ['*'], 'admin');
         $url = $this->postJson('/api/admin/invitations', ['email' => 'invited@example.test'])->assertCreated()->json('invitation_url');
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
         $data = ['token' => $query['token'], 'name' => 'Invited', 'password' => 'secure-test-password', 'password_confirmation' => 'secure-test-password'];
@@ -195,7 +198,7 @@ class ProductWorkflowsTest extends TestCase
         $client = $this->person();
         $this->submit($client);
         $id = $this->postJson('/api/deletion-requests', ['reason' => 'Delete account'])->assertCreated()->json('id');
-        Sanctum::actingAs($this->person('admin'));
+        Sanctum::actingAs(AdminAccount::factory()->create(), ['*'], 'admin');
         $data = ['status' => 'approved', 'review_notes' => 'Reviewed', 'confirm' => true];
         $this->patchJson("/api/admin/deletion-requests/$id", $data)->assertConflict();
         config(['healthguard.features.retention' => true]);
@@ -210,10 +213,10 @@ class ProductWorkflowsTest extends TestCase
         Sanctum::actingAs($user);
         $this->postJson('/api/claims', ['client_name' => 'P', 'provider_name' => 'H', 'type' => 'T', 'amount' => '100000000.00'])->assertUnprocessable();
         $this->getJson('/api/analytics')->assertForbidden();
-        $this->postJson('/api/admin/catalog/providers', ['name' => 'H', 'code' => 'H'])->assertForbidden();
-        Sanctum::actingAs($this->person('admin'));
-        $this->postJson('/api/admin/catalog/categories', ['name' => 'Outpatient', 'code' => 'OP', 'coverage_limit' => '1000.00'])->assertCreated();
+        $this->postJson('/api/admin/catalogs/providers', ['name' => 'H', 'code' => 'H'])->assertUnauthorized();
+        Sanctum::actingAs(AdminAccount::factory()->create(), ['*'], 'admin');
+        $this->postJson('/api/admin/catalogs/categories', ['name' => 'Outpatient', 'code' => 'OP', 'coverage_limit' => '1000.00'])->assertCreated();
         $this->getJson('/api/catalog')->assertOk()->assertJsonCount(1, 'categories');
-        $this->getJson('/api/analytics')->assertOk();
+        $this->getJson('/api/admin/overview')->assertOk();
     }
 }
