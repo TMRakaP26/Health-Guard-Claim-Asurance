@@ -163,7 +163,7 @@ describe("claim history and statuses", () => {
     await screen.findByText("History offline", { exact: false });
     mockDetail();
     await userEvent.click(
-      screen.getByRole("button", { name: "Coba lagi / Retry" }),
+      screen.getByRole("button", { name: "Coba lagi" }),
     );
     expect(
       await screen.findByText("Belum ada histori klaim."),
@@ -332,7 +332,7 @@ describe("API-driven claims", () => {
     mount(<ClaimList />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
     await userEvent.click(
-      screen.getByRole("button", { name: "Coba lagi / Retry" }),
+      screen.getByRole("button", { name: "Coba lagi" }),
     );
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
   });
@@ -622,6 +622,9 @@ describe("two-factor setup panel", () => {
     vi.mocked(api.post).mockResolvedValue({ data: { secret: "ABC234", uri } });
 
     mount(<Profile />, "/profile");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Keamanan akun" }),
+    );
     await userEvent.type(
       screen.getByLabelText("Password"),
       "secure-test-password",

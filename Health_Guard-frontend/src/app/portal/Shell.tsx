@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import "../../styles/client-claims.css";
 import { ThemeToggle } from "./theme";
 import { toast } from "sonner";
 import { Dialog } from "./Dialog";
@@ -16,6 +17,18 @@ import type { Notice, Page, Catalog } from "./types";
 import api from "../api/client";
 export function Shell() {
   const location = useLocation();
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = contentRef.current?.animate?.(
+      [
+        { opacity: 0, transform: "translateY(12px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 400, easing: "cubic-bezier(.2,.7,.3,1)" },
+    );
+    return () => animation?.cancel();
+  }, [location.pathname]);
   const navigate = useNavigate();
   const { user, isLoading, logout } = useAuth();
   const { t, locale, setLocale } = useLocale();
@@ -139,13 +152,7 @@ export function Shell() {
       window.removeEventListener("healthguard:notifications-changed", refresh);
     };
   }, [userId, catalog.data?.features.realtime, locale, navigate]);
-  if (isLoading)
-    return (
-      <main className="boot-screen" aria-busy="true">
-        <h1>HealthGuard</h1>
-        <Feedback loading />
-      </main>
-    );
+  if (isLoading) return <Feedback loading />;
   if (!user)
     return (
       <Navigate
@@ -153,6 +160,27 @@ export function Shell() {
         replace
       />
     );
+  const routeLabels: Record<string, [string, string]> = {
+    "/claims": ["Daftar klaim", "Claims"],
+    "/claims/new": ["Pengajuan klaim", "Submit claim"],
+    "/drafts": ["Draf tersimpan", "Saved drafts"],
+    "/profile": ["Profil & keamanan", "Profile & security"],
+    "/notifications": ["Notifikasi", "Notifications"],
+    "/guide": ["Panduan", "Guide"],
+    "/analytics": ["Analitik", "Analytics"],
+    "/verify-email": ["Verifikasi email", "Verify email"],
+  };
+  const routeLabel =
+    routeLabels[location.pathname] ||
+    (location.pathname.endsWith("/edit")
+      ? ["Perbaiki klaim", "Edit claim"]
+      : ["Detail klaim", "Claim details"]);
+  const pageKind =
+    location.pathname === "/claims/new" || location.pathname.endsWith("/edit")
+      ? "claim-form"
+      : location.pathname.startsWith("/claims/")
+        ? "claim-detail"
+        : location.pathname.slice(1);
   const navigation = (
     <nav aria-label={t("Navigasi utama", "Main navigation")}>
       <PortalLink to="/claims">{t("Daftar klaim", "Claims")}</PortalLink>
@@ -176,47 +204,28 @@ export function Shell() {
           </PortalLink>
         </>
       )}
-      {user.role === "analyst" && (
+      {user.role !== "client" && (
         <PortalLink to="/analytics">{t("Analitik", "Analytics")}</PortalLink>
       )}
       <PortalLink to="/notifications">
         {t("Notifikasi", "Notifications")}{" "}
         <span className="nav-count">{count}</span>
       </PortalLink>
-      <PortalLink to="/profile">
-        {t("Profil & keamanan", "Profile & security")}
-      </PortalLink>
       <PortalLink to="/guide">{t("Panduan", "Guide")}</PortalLink>
     </nav>
   );
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-page={pageKind}>
       <a className="skip" href="#main">
         {t("Langsung ke konten", "Skip to content")}
       </a>
       <aside className="sidebar">
         <Link className="brand" to="/claims">
           <span className="brand-mark" aria-hidden="true">
-            HG
+            +
           </span>
-          <span>
-            <strong>HealthGuard</strong>
-            <small>{t("Portal klaim", "Claims portal")}</small>
-          </span>
+          HealthGuard
         </Link>
-        <div className="sidebar-identity">
-          <span className="sidebar-avatar" aria-hidden="true">
-            {user.name.slice(0, 1).toUpperCase()}
-          </span>
-          <div>
-            <strong>{user.name}</strong>
-            <small>
-              {user.role === "analyst"
-                ? t("Analis", "Analyst")
-                : t("Klien", "Client")}
-            </small>
-          </div>
-        </div>
         <button
           className="mobile-menu-toggle"
           aria-haspopup="dialog"
@@ -225,11 +234,16 @@ export function Shell() {
         >
           {t("Buka menu", "Open menu")}
         </button>
+        <p>
+          {user.name}
+          <br />
+          <small>
+            {user.role === "client"
+              ? t("Klien", "Client")
+              : t("Analis", "Analyst")}
+          </small>
+        </p>
         <div className="desktop-navigation">{navigation}</div>
-        <div className="sidebar-footer">
-          <span>{t("HealthGuard", "HealthGuard")}</span>
-          <small>{t("Klaim kesehatan, lebih jelas.", "Health claims, made clear.")}</small>
-        </div>
       </aside>
       {menuOpen && (
         <Dialog
@@ -253,14 +267,38 @@ export function Shell() {
       )}
       <main id="main" className="main">
         <header className="topbar">
-          <div className="topbar-title">
-            <span className="eyebrow">{t("Ruang kerja", "Workspace")}</span>
-            <strong>
-              {user.role === "analyst"
-                ? t("Operasional analis", "Analyst operations")
-                : t("Akun klien", "Client account")}
-            </strong>
-          </div>
+          {
+            <>
+              <span className="claims-breadcrumb">
+                {user.role === "client"
+                  ? t("Portal klien", "Client workspace")
+                  : t("Portal analis", "Analyst workspace")}
+                <span aria-hidden="true"> / </span>
+                <strong>{t(routeLabel[0], routeLabel[1])}</strong>
+              </span>
+              <Link
+                className="claims-profile"
+                to="/profile"
+                aria-label={t("Profil & keamanan", "Profile & security")}
+                title={t("Profil & keamanan", "Profile & security")}
+                aria-current={
+                  location.pathname === "/profile" ? "page" : undefined
+                }
+              >
+                <span aria-hidden="true">
+                  {user.profile_photo ? (
+                    <img
+                      className="topbar-avatar"
+                      src={"/storage/" + user.profile_photo}
+                      alt=""
+                    />
+                  ) : (
+                    user.name.trim().charAt(0).toUpperCase()
+                  )}
+                </span>
+              </Link>
+            </>
+          }
           <ThemeToggle />
           <div
             className="locale-switch"
@@ -291,8 +329,8 @@ export function Shell() {
             {t("Keluar", "Sign out")}
           </button>
         </header>
-        <div className="page">
-          <Feedback error={action.error} />
+        <Feedback error={action.error} />
+        <div className="portal-content" ref={contentRef}>
           <Outlet />
         </div>
       </main>

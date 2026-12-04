@@ -73,6 +73,7 @@ function mount(element: React.ReactNode, path = "/claims/new") {
       { path: "/claims/new", element },
       { path: "/profile", element },
       { path: "/", element },
+      { path: "/register", element },
       { path: "/guide", element },
       {
         path: "/admin",
@@ -331,6 +332,54 @@ it("removes the login 2FA field and challenges only after credentials are checke
     email: "patient@example.test",
     password: "test-password",
     two_factor_code: "123456",
+  });
+});
+
+it("registers in three steps and keeps values between them", async () => {
+  const register = vi.fn().mockResolvedValue(undefined);
+  vi.mocked(useAuth).mockReturnValue({
+    ...vi.mocked(useAuth)(),
+    user: null,
+    register,
+  });
+  mount(<AuthPage />, "/register");
+  expect(
+    screen.queryByLabelText("Password", { exact: true }),
+  ).not.toBeInTheDocument();
+  await userEvent.type(
+    screen.getByLabelText("Nama lengkap"),
+    "New Patient",
+  );
+  await userEvent.type(screen.getByLabelText("Email"), "new@example.test");
+  await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+  await userEvent.type(
+    screen.getByLabelText("Tanggal lahir (opsional)"),
+    "1992-03-04",
+  );
+  await userEvent.type(
+    screen.getByLabelText("BPJS (opsional)"),
+    "1234567890",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Lanjut" }));
+  await userEvent.type(
+    screen.getByLabelText("Password", { exact: true }),
+    "test-password",
+  );
+  await userEvent.type(
+    screen.getByLabelText("Konfirmasi password"),
+    "test-password",
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Buat akun" }));
+  expect(register).toHaveBeenCalledWith({
+    name: "New Patient",
+    email: "new@example.test",
+    username: "",
+    phone: "",
+    date_of_birth: "1992-03-04",
+    bpjs_number: "1234567890",
+    address: "",
+    password: "test-password",
+    password_confirmation: "test-password",
   });
 });
 

@@ -1,4 +1,4 @@
-import { Link, useSearchParams } from "react-router";
+﻿import { Link, useSearchParams } from "react-router";
 import { useAuth } from "../state/AuthContext";
 import { useLocale } from "./locale";
 import {
@@ -67,11 +67,20 @@ export function ClaimList() {
       );
   }
   return (
-    <>
+    <div className="claims-page">
       <header className="page-header">
         <div>
           <p className="eyebrow">{t("Ringkasan klaim", "Claim overview")}</p>
           <h1>{t("Daftar klaim", "Claims")}</h1>
+          {user?.role === "client" && (
+            <p className="claims-welcome">
+              {t("Selamat datang kembali", "Welcome back")}, {user.name}.{" "}
+              {t(
+                "Pantau pengajuan klaim kesehatan Anda di sini.",
+                "Keep track of your health claims here.",
+              )}
+            </p>
+          )}
         </div>
         {user?.role === "client" ? (
           <Link className="button primary" to="/claims/new">
@@ -110,6 +119,81 @@ export function ClaimList() {
           </strong>
         </article>
       </section>
+      <div className="claims-insights">
+        {query.data?.stats.by_status && (
+          <section
+            className="panel status-overview"
+            aria-labelledby="status-overview-title"
+          >
+            <div className="insight-heading">
+              <h2 id="status-overview-title">
+                {t("Status pengajuan", "Submission status")}
+              </h2>
+              <span>{t("Sesuai filter aktif", "Current filters")}</span>
+            </div>
+            <p className="hint">
+              {t(
+                "Pilih status untuk menyaring daftar klaim.",
+                "Select a status to filter your claims.",
+              )}
+            </p>
+            <div className="status-breakdown">
+              {statuses.map((status) => {
+                const count = query.data!.stats.by_status[status] ?? 0;
+                const percentage =
+                  query.data!.stats.total > 0
+                    ? Math.min(100, (count / query.data!.stats.total) * 100)
+                    : 0;
+                return (
+                  <button
+                    key={status}
+                    type="button"
+                    className="status-filter-card"
+                    aria-pressed={params.get("status") === status}
+                    onClick={() =>
+                      filter(
+                        "status",
+                        params.get("status") === status ? "" : status,
+                      )
+                    }
+                  >
+                    <span className="status-filter-label">
+                      <span>{status}</span>
+                      <strong>{count}</strong>
+                    </span>
+                    <span className="status-track" aria-hidden="true">
+                      <span style={{ width: percentage + "%" }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        {user?.role === "client" && (
+          <aside className="panel claims-help-card" aria-label={t("Bantuan pengajuan", "Submission help")}>
+            <span className="help-card-icon" aria-hidden="true">
+              +
+            </span>
+            <h2>{t("Pengajuan lebih mudah", "A simpler submission")}</h2>
+            <p>
+              {t(
+                "Siapkan data pasien, rincian layanan, dan dokumen pendukung sebelum mengajukan klaim.",
+                "Prepare the patient details, service information and supporting documents before submitting a claim.",
+              )}
+            </p>
+            <div className="actions">
+              <Link className="button" to="/guide">
+                {t("Baca panduan", "Read the guide")}
+              </Link>
+              <Link to="/drafts">
+                {t("Lanjutkan draf", "Resume a draft")}{" "}
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+            </div>
+          </aside>
+        )}
+      </div>
       <section className="panel filters claim-filters">
         <Field label={t("Cari klaim", "Search claims")}>
           <input
@@ -170,7 +254,16 @@ export function ClaimList() {
       <Feedback {...query} retry={query.reload} />
       <Feedback error={action.error} />
       {query.data && (
-        <section className="panel">
+        <section className="panel claims-table-panel">
+          {user?.role === "client" && (
+            <header className="claims-table-header">
+              <h2>{t("Pengajuan klaim", "Claim submissions")}</h2>
+              <span>
+                {query.data.total}{" "}
+                {t("klaim sesuai filter", "claims matching filters")}
+              </span>
+            </header>
+          )}
           <p className="table-scroll-note">
             {t(
               "Geser tabel untuk melihat kolom lainnya",
@@ -255,6 +348,7 @@ export function ClaimList() {
           />
         </section>
       )}
-    </>
+    </div>
   );
 }
+

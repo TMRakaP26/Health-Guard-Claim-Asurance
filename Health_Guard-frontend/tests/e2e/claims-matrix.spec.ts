@@ -25,6 +25,8 @@ test("registration, document, rejection, resubmission, partial approval and priv
   await page.goto("/register");
   await page.getByLabel("Nama lengkap").fill("Matrix patient");
   await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Konfirmasi password").fill(password);
   await page.getByRole("button", { name: "Buat akun", exact: true }).click();
