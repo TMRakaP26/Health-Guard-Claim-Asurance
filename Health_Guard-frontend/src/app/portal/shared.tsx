@@ -87,12 +87,19 @@ export function Feedback({
   error?: string;
   retry?: () => void;
 }) {
+  const { t } = useLocale();
   return (
     <>
-      {loading && <p role="status">Memuat / Loading…</p>}
+      {loading && (
+        <p className="loading-status" role="status">
+          <span className="loading-spinner" aria-hidden="true" />
+          {t("Memuat...", "Loading...")}
+        </p>
+      )}
       {error && (
         <div className="error" role="alert">
-          {error} {retry && <button onClick={retry}>Coba lagi / Retry</button>}
+          {error}{" "}
+          {retry && <button onClick={retry}>{t("Coba lagi", "Retry")}</button>}
         </div>
       )}
     </>

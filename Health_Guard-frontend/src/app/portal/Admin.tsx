@@ -70,7 +70,12 @@ export function Admin() {
           />
         </Field>
         <Feedback {...users} retry={users.reload} />
-        <div className="table-wrap">
+        <div
+          className="table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label={t("Tabel pengguna", "Users table")}
+        >
           <table>
             <thead>
               <tr>

@@ -60,7 +60,11 @@ export function ThemeToggle() {
       className="theme-toggle"
       aria-pressed={theme === "dark"}
       aria-label={t("Mode gelap", "Dark mode")}
-      title={t("Mode gelap", "Dark mode")}
+      title={
+        theme === "dark"
+          ? t("Beralih ke mode terang", "Switch to light mode")
+          : t("Beralih ke mode gelap", "Switch to dark mode")
+      }
       onClick={() => {
         const next = theme === "dark" ? "light" : "dark";
         try {

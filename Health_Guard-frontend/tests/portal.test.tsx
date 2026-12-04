@@ -155,7 +155,7 @@ describe("claim history and statuses", () => {
     await screen.findByText("History offline", { exact: false });
     mockDetail();
     await userEvent.click(
-      screen.getByRole("button", { name: "Coba lagi / Retry" }),
+      screen.getByRole("button", { name: "Coba lagi" }),
     );
     expect(
       await screen.findByText("Belum ada histori klaim."),
@@ -324,7 +324,7 @@ describe("API-driven claims", () => {
     mount(<ClaimList />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
     await userEvent.click(
-      screen.getByRole("button", { name: "Coba lagi / Retry" }),
+      screen.getByRole("button", { name: "Coba lagi" }),
     );
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
   });
@@ -385,7 +385,7 @@ describe("client identity, disease and chat UX", () => {
     });
     mount(<ClaimForm />, "/claims/new");
     await waitFor(() =>
-      expect(screen.queryByText("Memuat / Loading…")).not.toBeInTheDocument(),
+      expect(screen.queryByText("Memuat...")).not.toBeInTheDocument(),
     );
     expect(screen.getByLabelText("ID Client")).toHaveValue("CL-000001");
     expect(screen.getByLabelText("ID Client")).toHaveAttribute("readonly");
@@ -483,3 +483,16 @@ describe("client identity, disease and chat UX", () => {
     expect(log.querySelectorAll(".chat-message.theirs")).toHaveLength(1);
   });
 });
+it("filters from the status overview while preserving search and resetting pagination", async () => {
+  vi.mocked(api.get).mockResolvedValue({data: { data: [], current_page: 3, last_page: 3, total: 8, stats: { total: 8, amount: "12000", approved_amount: "6000", by_status: { Pending: 5, Approved: 3 } } }});
+  mount(<ClaimList />, "/claims?q=Hospital&page=3");
+  const pending = await screen.findByRole("button", { name: "Pending 5" });
+  expect(screen.getByRole("button", { name: "Rejected 0" })).toBeInTheDocument();
+  await userEvent.click(pending);
+  await waitFor(() => expect(api.get).toHaveBeenCalledWith("/claims?q=Hospital&status=Pending", expect.anything()));
+  const selected = await screen.findByRole("button", { name: "Pending 5", pressed: true });
+  await userEvent.click(selected);
+  await waitFor(() => expect(api.get).toHaveBeenCalledWith("/claims?q=Hospital", expect.anything()));
+  expect(await screen.findByRole("button", { name: "Pending 5", pressed: false })).toBeInTheDocument();
+});
+

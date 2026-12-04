@@ -1,0 +1,623 @@
+﻿/* Shared visual language for every HealthGuard workspace. */
+:root {
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-ink: #3730a3;
+  --link: #4338ca;
+  --focus: #6366f1;
+  --selected: #eef0ff;
+  --selected-border: #cdd2fa;
+  --border: #e3e7f0;
+  --input-border: #b7c1d3;
+  --background: #f6f7fb;
+  --surface: #fff;
+  --muted-surface: #f7f8fc;
+  --secondary: #596579;
+  --text: #222b40;
+  --button-text: #3d4961;
+}
+.app-shell {
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-ink: #3730a3;
+  --link: #4338ca;
+  --selected: #eef0ff;
+  --border: #e3e7f0;
+  --surface: #fff;
+  --background: #f6f7fb;
+  --text: #222b40;
+  --secondary: #596579;
+  grid-template-columns: 246px minmax(0, 1fr);
+}
+.app-shell .main {
+  max-width: 1680px;
+  padding: 0 36px 48px;
+}
+.app-shell .sidebar {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow-y: auto;
+  padding: 32px 20px;
+  border-right: 1px solid var(--border);
+}
+.app-shell .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  letter-spacing: -0.8px;
+}
+.app-shell .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 5px 12px #4338ca20;
+}
+.app-shell .sidebar > p {
+  padding: 16px;
+  background: var(--muted-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-weight: 600;
+  margin-top: 30px;
+}
+.app-shell .sidebar > p small {
+  margin-top: 4px;
+  font-weight: 400;
+}
+.app-shell .sidebar nav {
+  margin: 24px 0;
+}
+.app-shell .sidebar nav a {
+  transition:
+    background 0.15s,
+    color 0.15s;
+  font-weight: 500;
+}
+.app-shell .sidebar nav a[aria-current="page"] {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.app-shell .topbar {
+  margin: 0 -36px 30px;
+  padding: 18px 36px;
+  min-height: 88px;
+}
+.app-shell .claims-profile {
+  background: #e9e7ff;
+  color: #4338ca !important;
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  width: 40px;
+  height: 40px;
+}
+.app-shell .claims-breadcrumb {
+  font-size: 12px;
+}
+.portal-content {
+  animation: portal-appear 0.2s ease-out;
+}
+@keyframes portal-appear {
+  from {
+    opacity: 0.65;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.portal-content h1 {
+  font-size: clamp(25px, 2.3vw, 32px);
+  letter-spacing: -0.8px;
+  font-weight: 650;
+  margin: 8px 0 26px;
+}
+.portal-content h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.25px;
+}
+.portal-content h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.portal-content p {
+  line-height: 1.75;
+}
+.portal-content .panel {
+  padding: 28px;
+  margin: 24px 0;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 16px #19234d04;
+}
+.portal-content .panel > h2:first-child {
+  padding-bottom: 18px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.app-shell button,
+.app-shell .button {
+  min-height: 42px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.app-shell .primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  box-shadow: 0 4px 10px #4338ca18;
+}
+.app-shell .primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.portal-content .field > span {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.portal-content .field {
+  margin-bottom: 20px;
+}
+.portal-content input,
+.portal-content select,
+.portal-content textarea {
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  font-size: 14px;
+  background: var(--surface);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.portal-content input:focus,
+.portal-content select:focus,
+.portal-content textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--selected);
+}
+.portal-content input:read-only {
+  background: var(--muted-surface);
+}
+.portal-content input[type="checkbox"] {
+  min-height: auto;
+  accent-color: var(--accent);
+}
+.portal-content input[type="file"] {
+  min-height: 76px;
+  padding: 16px;
+  border-style: dashed;
+  background: var(--muted-surface);
+}
+.portal-content input::file-selector-button {
+  background: var(--selected);
+  color: var(--accent-ink);
+  border: 1px solid var(--selected-border);
+  padding: 9px 14px;
+  margin-right: 14px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.portal-content [aria-invalid="true"] {
+  border-color: var(--negative-text);
+}
+.portal-content .hint {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.portal-content .stats {
+  gap: 18px;
+}
+.portal-content .stats article {
+  border-radius: 16px;
+  box-shadow: 0 2px 10px #19234d03;
+}
+.portal-content .stats strong {
+  font-weight: 650;
+  letter-spacing: -0.4px;
+}
+.portal-content .stats span {
+  font-size: 12px;
+}
+.portal-content .claims-table-panel {
+  padding: 0;
+}
+.portal-content .claim-filters {
+  padding: 24px;
+}
+.portal-content .claim-filters .field {
+  margin-bottom: 0;
+}
+.portal-content .claim-filters > button {
+  grid-column: -2;
+}
+.portal-content .claims-page .page-header h1 {
+  margin-bottom: 0;
+}
+.portal-content .table-wrap {
+  border-radius: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--input-border) transparent;
+}
+.portal-content th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 15px 18px;
+}
+.portal-content td {
+  font-size: 13px;
+  padding: 18px;
+  vertical-align: middle;
+}
+.portal-content tbody tr:hover {
+  background: var(--muted-surface);
+}
+.portal-content td .actions {
+  gap: 8px;
+}
+.portal-content .badge {
+  border-radius: 7px;
+  font-weight: 500;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+.portal-content .pager {
+  padding-top: 16px;
+  font-size: 13px;
+}
+.portal-content .pager button {
+  border-radius: 10px;
+  min-width: 42px;
+}
+.portal-content .detail-grid {
+  gap: 24px;
+  align-items: start;
+}
+.portal-content dl {
+  font-size: 13px;
+  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.2fr);
+  gap: 14px 20px;
+}
+.portal-content dt {
+  color: var(--secondary);
+}
+.portal-content dd {
+  font-weight: 500;
+}
+.portal-content .timeline {
+  list-style: none;
+  padding: 4px 0 0 10px;
+}
+.portal-content .timeline li {
+  position: relative;
+  padding: 0 0 24px 24px;
+  border-color: var(--selected-border);
+  font-size: 13px;
+}
+.portal-content .timeline li::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px var(--selected);
+}
+.portal-content .timeline li:last-child {
+  border-color: transparent;
+  padding-bottom: 0;
+}
+.portal-content .steps {
+  gap: 12px;
+  margin: 24px 0;
+}
+.portal-content .steps li {
+  flex: 1;
+  min-width: 130px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--secondary);
+}
+.portal-content .steps li[aria-current] {
+  border-color: var(--accent);
+  background: var(--selected);
+  color: var(--accent-ink);
+  box-shadow: 0 3px 10px #4338ca0a;
+}
+.app-shell[data-page="claim-form"] .portal-content {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.app-shell[data-page="claim-form"] form.panel > .field {
+  max-width: 760px;
+}
+.app-shell[data-page="claim-form"] form.panel > .actions {
+  border-top: 1px solid var(--border);
+  padding-top: 22px;
+  margin-top: 24px;
+  gap: 12px;
+}
+.portal-content .chat-log {
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--background);
+}
+.portal-content .chat-bubble {
+  background: var(--surface);
+  padding: 14px 18px;
+  border-radius: 15px 15px 15px 3px;
+}
+.portal-content .chat-message.mine .chat-bubble {
+  background: var(--selected);
+  border-color: var(--selected-border);
+  border-radius: 15px 15px 3px 15px;
+}
+.portal-content .chat-composer {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+.portal-content .error,
+.portal-content .success {
+  border: 1px solid var(--negative-border);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 16px 20px;
+}
+.portal-content .success {
+  border-color: var(--positive-border);
+}
+.app-shell .modal::backdrop {
+  background: #151c38a6;
+  backdrop-filter: blur(5px);
+}
+.app-shell .modal > .panel {
+  border-radius: 20px;
+  box-shadow: 0 24px 90px #0b153940;
+  padding: 28px;
+}
+.app-shell .mobile-navigation nav a {
+  border-radius: 9px;
+  padding: 12px;
+}
+.app-shell[data-page="guide"] .portal-content {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.app-shell[data-page="guide"] .panel {
+  border-left: 4px solid var(--accent);
+}
+.app-shell[data-page="guide"] .panel p {
+  font-size: 14px;
+  color: var(--secondary);
+}
+.app-shell[data-page="notifications"] .portal-content > .panel {
+  border-left: 4px solid var(--selected-border);
+}
+.app-shell[data-page="profile"] .portal-content {
+  max-width: 1100px;
+  margin-inline: auto;
+}
+.portal-content .account-id {
+  border: 1px solid var(--selected-border);
+  background: var(--selected);
+  padding: 16px 20px;
+  border-radius: 12px;
+}
+.portal-content .avatar {
+  border: 4px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  border-radius: 50%;
+}
+.portal-content .selected-documents {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--muted-surface);
+}
+.portal-content .document-preview {
+  border-radius: 12px;
+  overflow: hidden;
+}
+:root[data-theme="dark"],
+:root[data-theme="dark"] .app-shell {
+  --accent: #a5a0ff;
+  --accent-ink: #c7c4ff;
+  --accent-hover: #5549c5;
+  --link: #bdb8ff;
+  --focus: #aaa3ff;
+  --selected: #2b2948;
+  --selected-border: #49456b;
+  --border: #34394c;
+  --input-border: #616a84;
+  --background: #141824;
+  --surface: #1d2232;
+  --muted-surface: #242a3d;
+  --secondary: #b2bcd0;
+  --text: #edf0f8;
+  --button-text: #d2d9ec;
+}
+:root[data-theme="dark"] .app-shell .primary {
+  background: #574aca;
+  border-color: #574aca;
+}
+:root[data-theme="dark"] .app-shell .brand-mark {
+  background: #574aca;
+}
+:root[data-theme="dark"] .hg-auth {
+  --auth-green: #087d70;
+}
+:root[data-theme="dark"] .hg-auth-main {
+  background: #1d2232;
+  color: #edf0f8;
+}
+:root[data-theme="dark"] .hg-auth {
+  background: #1d2232;
+  color: #edf0f8;
+}
+:root[data-theme="dark"] .hg-auth-header {
+  background: #1d2232;
+}
+:root[data-theme="dark"] .hg-auth a {
+  color: #9ce0d5;
+}
+:root[data-theme="dark"] .hg-auth input,
+:root[data-theme="dark"] .hg-auth textarea {
+  color: #edf0f8;
+  background-color: #252d40;
+  border-color: #65758c;
+}
+:root[data-theme="dark"] .hg-auth .field > span,
+:root[data-theme="dark"] .hg-auth .hint {
+  color: #c4d1e0;
+}
+:root[data-theme="dark"] .hg-auth-tabs a[aria-current="page"] {
+  color: #9ce0d5;
+}
+:root[data-theme="dark"] .hg-auth-tabs a {
+  color: #b6c2d1;
+}
+:root[data-theme="dark"] .hg-auth .auth-steps li {
+  background: #252d40;
+  color: #c4d1e0;
+  border-color: #65758c;
+}
+:root[data-theme="dark"] .hg-auth .auth-steps li[aria-current="step"] {
+  color: #9ce0d5;
+  background: #203d3c;
+}
+@media (min-width: 1500px) {
+  .app-shell .main {
+    padding-inline: 48px;
+  }
+  .app-shell .topbar {
+    margin-inline: -48px;
+    padding-inline: 48px;
+  }
+}
+@media (max-width: 1100px) {
+  .app-shell {
+    grid-template-columns: 218px minmax(0, 1fr);
+  }
+  .app-shell .main {
+    padding-inline: 24px;
+  }
+  .app-shell .topbar {
+    margin-inline: -24px;
+    padding-inline: 24px;
+  }
+  .portal-content .panel {
+    padding: 22px;
+  }
+  .portal-content .claims-table-panel {
+    padding: 0;
+  }
+}
+@media (max-width: 850px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .sidebar {
+    position: static;
+    height: auto;
+    padding: 16px 20px;
+  }
+  .app-shell .main {
+    padding: 0 20px 32px;
+  }
+  .app-shell .topbar {
+    margin: 0 -20px 24px;
+    padding: 16px 20px;
+  }
+  .portal-content .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .portal-content .steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portal-content .steps li {
+    min-width: 0;
+    font-size: 12px;
+    padding: 12px;
+  }
+  .portal-content .chat-bubble {
+    max-width: 94%;
+  }
+  .portal-content .claim-filters > button {
+    grid-column: auto;
+  }
+}
+@media (max-width: 480px) {
+  .app-shell .main {
+    padding-inline: 16px;
+  }
+  .app-shell .topbar {
+    margin-inline: -16px;
+    padding-inline: 16px;
+    gap: 8px;
+  }
+  .portal-content .panel {
+    padding: 20px 16px;
+    border-radius: 14px;
+  }
+  .portal-content .claims-table-panel {
+    padding: 0;
+  }
+  .portal-content .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal-content .claims-page .claim-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portal-content .filters .field {
+    margin: 0;
+  }
+  .portal-content dl {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 12px;
+  }
+  .app-shell .modal > .panel {
+    padding: 20px;
+  }
+  .portal-content .pager {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .portal-content {
+    animation: none;
+  }
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    transition: none !important;
+  }
+}
+:root[data-theme="dark"] .app-shell .locale-switch button.active {
+  background: #574aca;
+  color: #fff;
+}

@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import "../../styles/client-claims.css";
 import { ThemeToggle } from "./theme";
 import { toast } from "sonner";
 import { Dialog } from "./Dialog";
@@ -16,6 +17,18 @@ import type { Notice, Page, Catalog } from "./types";
 import api from "../api/client";
 export function Shell() {
   const location = useLocation();
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = contentRef.current?.animate?.(
+      [
+        { opacity: 0, transform: "translateY(12px)" },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 400, easing: "cubic-bezier(.2,.7,.3,1)" },
+    );
+    return () => animation?.cancel();
+  }, [location.pathname]);
   const navigate = useNavigate();
   const { user, isLoading, logout } = useAuth();
   const { t, locale, setLocale } = useLocale();
@@ -147,6 +160,28 @@ export function Shell() {
         replace
       />
     );
+  const routeLabels: Record<string, [string, string]> = {
+    "/claims": ["Daftar klaim", "Claims"],
+    "/claims/new": ["Pengajuan klaim", "Submit claim"],
+    "/drafts": ["Draf tersimpan", "Saved drafts"],
+    "/profile": ["Profil & keamanan", "Profile & security"],
+    "/notifications": ["Notifikasi", "Notifications"],
+    "/guide": ["Panduan", "Guide"],
+    "/analytics": ["Analitik", "Analytics"],
+    "/admin": ["Administrasi", "Administration"],
+    "/verify-email": ["Verifikasi email", "Verify email"],
+  };
+  const routeLabel =
+    routeLabels[location.pathname] ||
+    (location.pathname.endsWith("/edit")
+      ? ["Perbaiki klaim", "Edit claim"]
+      : ["Detail klaim", "Claim details"]);
+  const pageKind =
+    location.pathname === "/claims/new" || location.pathname.endsWith("/edit")
+      ? "claim-form"
+      : location.pathname.startsWith("/claims/")
+        ? "claim-detail"
+        : location.pathname.slice(1);
   const navigation = (
     <nav aria-label={t("Navigasi utama", "Main navigation")}>
       <PortalLink to="/claims">{t("Daftar klaim", "Claims")}</PortalLink>
@@ -182,16 +217,13 @@ export function Shell() {
         {t("Notifikasi", "Notifications")}{" "}
         <span className="nav-count">{count}</span>
       </PortalLink>
-      <PortalLink to="/profile">
-        {t("Profil & keamanan", "Profile & security")}
-      </PortalLink>
       {user.role !== "admin" && (
         <PortalLink to="/guide">{t("Panduan", "Guide")}</PortalLink>
       )}
     </nav>
   );
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-page={pageKind}>
       <a className="skip" href="#main">
         {t("Langsung ke konten", "Skip to content")}
       </a>
@@ -245,6 +277,40 @@ export function Shell() {
       )}
       <main id="main" className="main">
         <header className="topbar">
+          {
+            <>
+              <span className="claims-breadcrumb">
+                {user.role === "client"
+                  ? t("Portal klien", "Client workspace")
+                  : user.role === "analyst"
+                    ? t("Portal analis", "Analyst workspace")
+                    : t("Administrasi", "Administration")}
+                <span aria-hidden="true"> / </span>
+                <strong>{t(routeLabel[0], routeLabel[1])}</strong>
+              </span>
+              <Link
+                className="claims-profile"
+                to="/profile"
+                aria-label={t("Profil & keamanan", "Profile & security")}
+                title={t("Profil & keamanan", "Profile & security")}
+                aria-current={
+                  location.pathname === "/profile" ? "page" : undefined
+                }
+              >
+                <span aria-hidden="true">
+                  {user.profile_photo ? (
+                    <img
+                      className="topbar-avatar"
+                      src={"/storage/" + user.profile_photo}
+                      alt=""
+                    />
+                  ) : (
+                    user.name.trim().charAt(0).toUpperCase()
+                  )}
+                </span>
+              </Link>
+            </>
+          }
           <ThemeToggle />
           <div
             className="locale-switch"
@@ -276,7 +342,9 @@ export function Shell() {
           </button>
         </header>
         <Feedback error={action.error} />
-        <Outlet />
+        <div className="portal-content" ref={contentRef}>
+          <Outlet />
+        </div>
       </main>
     </div>
   );
