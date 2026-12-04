@@ -1,0 +1,140 @@
+---
+title: Class Diagram - HealthGuard Claim Domain
+config:
+  class:
+    nodeSpacing: 22
+    rankSpacing: 58
+    diagramPadding: 10
+---
+classDiagram
+%% Static class model of the implemented Laravel domain (app/Models, database/migrations,
+%% app/Enums/ClaimStatus). Attributes are real columns/casts; operations are the real
+%% Eloquent relations and domain helpers. Admin is revoked, so no Admin class is drawn.
+%% Composition is written part --* whole so the composite (whole) holds the right-hand
+%% multiplicity of 1, per 0684-P05: "Angka di sebelah kanan hanya boleh 1".
+%% Top-to-bottom layout keeps the canvas narrow (about 1100 px) so the labels stay large
+%% when the diagram is scaled to page width. ClaimDraft and DeletionRequest are secondary
+%% tables omitted here for legibility; see diagram-notes.md.
+  direction TB
+
+  class User {
+    <<entity>>
+    +int id
+    +string name
+    +string email
+    +string role
+    +bool is_active
+    +string phone
+    +string bpjs_number
+    /string clientId
+    +isClient() bool
+    +isAnalyst() bool
+    +claims()
+    +assignments()
+  }
+
+  class Claim {
+    <<entity>>
+    +int id
+    +string claim_id
+    +string client_name
+    +string provider_name
+    +string type
+    +decimal amount
+    +ClaimStatus status
+    +date date_submitted
+    +decimal approved_amount
+    +int assigned_to
+    +user()
+    +assignedAnalyst()
+    +documents()
+    +histories()
+    +messages()
+    +documentRequests()
+    +payments()
+  }
+
+  class ClaimStatus {
+    <<enumeration>>
+    Pending
+    Approved
+    Rejected
+    Needs Info
+    Partially Approved
+    +canResubmit() bool
+  }
+
+  class ClaimHistory {
+    <<entity>>
+    +int id
+    +string event
+    +string from_status
+    +string to_status
+    +decimal approved_amount
+    +json metadata
+    +actor()
+    +claim()
+  }
+
+  class ClaimPayment {
+    <<entity>>
+    +int id
+    +decimal amount
+    +string status
+    +string reference
+    +datetime paid_at
+    +datetime settled_at
+  }
+
+  class Document {
+    <<entity>>
+    +int id
+    +string file_name
+    +string file_path
+    +bigint file_size
+    +string mime_type
+    +claim()
+  }
+
+  class ClaimMessage {
+    <<entity>>
+    +int id
+    +string body
+    +user()
+    +documents()
+  }
+
+  class ClaimDocumentRequest {
+    <<entity>>
+    +int id
+    +string title
+    +string instructions
+    +string status
+    +datetime fulfilled_at
+  }
+
+  class Notification {
+    <<entity>>
+    +int id
+    +string type
+    +string title
+    +bool is_read
+    +user()
+  }
+
+  User "1" -- "0..*" Claim : submits
+  User "0..1" -- "0..*" Claim : reviews
+  User "0..1" -- "0..*" ClaimHistory : acts in
+  User "1" -- "0..*" Notification : receives
+  User "0..1" -- "0..*" ClaimMessage : writes
+  Claim "0..*" -- "1" ClaimStatus : has
+
+  Document "0..*" --* "1" Claim : belongs to
+  ClaimHistory "1..*" --* "1" Claim : records
+  ClaimMessage "0..*" --* "1" Claim : discusses
+  ClaimDocumentRequest "0..*" --* "1" Claim : requests
+  ClaimPayment "0..1" --* "1" Claim : settles
+
+  Notification "0..*" -- "0..1" Claim : concerns
+  Document "0..*" -- "0..1" ClaimDocumentRequest : fulfils
+  Document "0..*" -- "0..1" ClaimMessage : posted in

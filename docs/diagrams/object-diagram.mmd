@@ -1,0 +1,96 @@
+---
+title: Object Diagram - Approved Claim Snapshot
+config:
+  class:
+    nodeSpacing: 34
+    rankSpacing: 80
+    diagramPadding: 20
+---
+classDiagram
+%% Instance snapshot of the Class Diagram at one moment: claim CLM-2026-0142 has just
+%% been approved by its assigned analyst. Every object is an instance of a class in
+%% class-diagram.mmd and every link is one of that diagram's associations.
+%% All values are synthetic illustrations; no real patient, claim or account data is used.
+%% Object names are underlined to follow the 0684-P09 object notation; the class diagram
+%% source does not underline its class names.
+%% No operations are listed: an object diagram shows states, not behaviour.
+  direction LR
+
+  class client_2041["<u>client_2041 : User</u>"] {
+    id = 2041
+    name = "Client Example"
+    role = "client"
+    is_active = true
+    bpjs_number = "0000000000001"
+  }
+
+  class analyst_17["<u>analyst_17 : User</u>"] {
+    id = 17
+    name = "Analyst Example"
+    role = "analyst"
+    is_active = true
+  }
+
+  class claim_0142["<u>claim_0142 : Claim</u>"] {
+    claim_id = "CLM-2026-0142"
+    client_name = "Client Example"
+    provider_name = "Example General Hospital"
+    type = "Inpatient"
+    amount = 4500000.00
+    status = "Approved"
+    approved_amount = 4500000.00
+    date_submitted = "2026-11-18T09:12:00Z"
+    assigned_to = 17
+  }
+
+  class hist_0913["<u>hist_0913 : ClaimHistory</u>"] {
+    event = "submitted"
+    from_status = null
+    to_status = "Pending"
+  }
+
+  class hist_0914["<u>hist_0914 : ClaimHistory</u>"] {
+    event = "status_changed"
+    from_status = "Needs Info"
+    to_status = "Approved"
+    approved_amount = 4500000.00
+  }
+
+  class req_0055["<u>req_0055 : ClaimDocumentRequest</u>"] {
+    title = "Discharge summary"
+    status = "fulfilled"
+    fulfilled_at = "2026-11-24T10:05:00Z"
+  }
+
+  class doc_7781["<u>doc_7781 : Document</u>"] {
+    file_name = "hospital-invoice.pdf"
+    mime_type = "application/pdf"
+    file_size = 184320
+  }
+
+  class doc_7782["<u>doc_7782 : Document</u>"] {
+    file_name = "discharge-summary.pdf"
+    mime_type = "application/pdf"
+    file_size = 96256
+  }
+
+  class note_3320["<u>note_3320 : Notification</u>"] {
+    type = "status_changed"
+    title = "Claim Approved"
+    is_read = false
+  }
+
+  claim_0142 -- client_2041
+  claim_0142 -- analyst_17
+  claim_0142 -- hist_0913
+  claim_0142 -- hist_0914
+  claim_0142 -- req_0055
+  claim_0142 -- doc_7781
+  claim_0142 -- doc_7782
+  req_0055 -- doc_7782
+  hist_0913 -- client_2041
+  hist_0914 -- analyst_17
+  note_3320 -- client_2041
+  note_3320 -- claim_0142
+
+  note for claim_0142 "Snapshot at 2026-11-25 08:30: the analyst approved the\nresubmitted claim; the client has not opened the notification yet."

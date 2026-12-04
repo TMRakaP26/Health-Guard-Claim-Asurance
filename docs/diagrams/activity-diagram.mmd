@@ -1,0 +1,64 @@
+---
+title: Activity Diagram - Submit Claim
+config:
+  flowchart:
+    curve: basis
+    nodeSpacing: 40
+    rankSpacing: 60
+    diagramPadding: 20
+---
+swimlane-beta
+%% Activity diagram for the sea-level Submit Claim use case.
+%% Evidence: ClaimForm.tsx (four-step form, submit handler, upload retry),
+%% ClaimInputRequest.php, ClaimService::createOnce, ClaimHistoryService,
+%% NotificationService, and DocumentController.
+%% The optional attachment step belongs to the submit wizard; the separate
+%% Upload Claim Document sea-level goal covers adding documents later.
+%% The flow is sequential, so no fork/join is used.
+accTitle: HealthGuard submit claim activity
+accDescr {
+  Client submits a claim. The system validates the data, creates the claim,
+  records its history, notifies active analysts, and stores selected documents.
+}
+subgraph Client
+  start(( ))
+  merge{ }
+  enter(Enter claim details)
+  select("Select documents (optional)")
+  review(Review and confirm claim)
+  submit(Submit claim)
+  errors(Review validation errors)
+  saved(View saved claim)
+  uploadError(Retry failed upload)
+  done((( )))
+end
+subgraph HealthGuard Claim System
+  validate{Valid claim data?}
+  generate(Generate claim number)
+  create(Create claim)
+  claim[Claim]
+  record(Record claim history)
+  notify(Notify active analysts)
+  upload("Upload selected documents (if any)")
+  uploadOk{Upload failed?}
+end
+start --> merge
+merge --> enter
+enter --> select
+select --> review
+review --> submit
+submit --> validate
+validate -->|"[invalid]"| errors
+errors --> merge
+validate -->|"[valid]"| generate
+generate --> create
+create --> claim
+claim --> record
+record --> notify
+notify --> upload
+upload --> uploadOk
+uploadOk -->|"[yes]"| uploadError
+uploadError --> upload
+uploadOk -->|"[no]"| saved
+saved --> done
+style start fill:#222,stroke:#222

@@ -1,0 +1,74 @@
+---
+title: Use Case Diagram — Fish Level
+config:
+  usecase:
+    actorFontSize: 16
+    actorFontWeight: bold
+    usecaseFontSize: 15
+    usecaseFontWeight: normal
+    nodeSpacing: 56
+    rankSpacing: 120
+    diagramPadding: 24
+---
+usecase-beta
+%% Submit Claim stays on Client's left; Decide Claim and Request Additional
+%% Document sit on Analyst's right, with the included behaviors between them.
+direction LR
+accTitle: HealthGuard fish-level use cases
+accDescr {
+  Required system behaviors included by the sea-level use cases Submit Claim, Decide Claim, and Request Additional Document.
+  The three base use cases are repeated from the sea-level diagram with the same names.
+}
+actor Client
+actor Analyst
+systemBoundary "HealthGuard Claim System"
+  Submit_Claim("Submit Claim")
+  Decide_Claim("Decide Claim")
+  Request_Additional_Document("Request Additional Document")
+  Validate_Claim_Data("Validate Claim Data")
+  Generate_Claim_Number("Generate Claim Number")
+  Record_Claim_History("Record Claim History")
+  Notify_Analyst("Notify Analyst")
+  Verify_Analyst_Assignment("Verify Analyst Assignment")
+  Validate_Decision("Validate Decision")
+  Notify_Client("Notify Client")
+  Validate_Document_Request("Validate Document Request")
+  Set_Claim_to_Needs_Info("Set Claim to Needs Info")
+end
+Client -- Submit_Claim
+
+%% Submit Claim is left of its included behaviors, so these are normal
+%% base-to-included arrows.
+Submit_Claim ..> : include Validate_Claim_Data
+Submit_Claim ..> : include Generate_Claim_Number
+Submit_Claim ..> : include Record_Claim_History
+Submit_Claim ..> : include Notify_Analyst
+
+%% Layout convention for the two analyst bases: write each include edge from
+%% the included behavior to the base with a backward dashed arrow. Pele lays
+%% the base to the right of the included behavior, and the arrowhead still
+%% points at the included behavior. The explicit label keeps the UML include
+%% stereotype visible; the style makes the line dashed like an include.
+Verify_Analyst_Assignment incVerifyDecide @ <-- "«include»" -- Decide_Claim
+Validate_Decision incValidateDecision @ <-- "«include»" -- Decide_Claim
+Record_Claim_History incRecordDecide @ <-- "«include»" -- Decide_Claim
+Notify_Client incNotifyDecide @ <-- "«include»" -- Decide_Claim
+
+Validate_Document_Request incValidateDoc @ <-- "«include»" -- Request_Additional_Document
+Verify_Analyst_Assignment incVerifyRequest @ <-- "«include»" -- Request_Additional_Document
+Set_Claim_to_Needs_Info incSetNeeds @ <-- "«include»" -- Request_Additional_Document
+Record_Claim_History incRecordRequest @ <-- "«include»" -- Request_Additional_Document
+Notify_Client incNotifyRequest @ <-- "«include»" -- Request_Additional_Document
+
+Decide_Claim --- Analyst
+Request_Additional_Document --- Analyst
+
+style incVerifyDecide stroke-dasharray: 5 4, color: var(--_m)
+style incValidateDecision stroke-dasharray: 5 4, color: var(--_m)
+style incRecordDecide stroke-dasharray: 5 4, color: var(--_m)
+style incNotifyDecide stroke-dasharray: 5 4, color: var(--_m)
+style incValidateDoc stroke-dasharray: 5 4, color: var(--_m)
+style incVerifyRequest stroke-dasharray: 5 4, color: var(--_m)
+style incSetNeeds stroke-dasharray: 5 4, color: var(--_m)
+style incRecordRequest stroke-dasharray: 5 4, color: var(--_m)
+style incNotifyRequest stroke-dasharray: 5 4, color: var(--_m)

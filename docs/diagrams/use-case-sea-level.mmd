@@ -1,0 +1,62 @@
+---
+title: Use Case Diagram — Sea Level
+config:
+  usecase:
+    actorFontSize: 16
+    actorFontWeight: bold
+    usecaseFontSize: 15
+    usecaseFontWeight: normal
+    nodeSpacing: 52
+    rankSpacing: 130
+    diagramPadding: 24
+---
+usecase-beta
+%% Left-to-right layout: Client stays on the left and Analyst on the right.
+direction LR
+accTitle: HealthGuard sea-level use cases
+accDescr {
+  Clients register, sign in, manage their profile and notifications, manage claim drafts, submit and track claims, upload documents, and discuss claims.
+  Analysts browse the claim queue, take and review claims, decide claims, request additional documents, discuss claims, view analytics, and export claims.
+}
+actor Client
+actor Analyst
+systemBoundary "HealthGuard Claim System"
+  Register_Account("Register Account")
+  Manage_Claim_Drafts("Manage Claim Drafts")
+  Submit_Claim("Submit Claim")
+  Track_Claim("Track Claim")
+  Resubmit_Claim("Resubmit Claim")
+  Upload_Claim_Document("Upload Claim Document")
+  Sign_In("Sign In")
+  Manage_Profile("Manage Profile")
+  View_Notifications("View Notifications")
+  Discuss_Claim("Discuss Claim")
+  Browse_Claim_Queue("Browse Claim Queue")
+  Take_Claim("Take Claim")
+  Review_Claim("Review Claim")
+  Decide_Claim("Decide Claim")
+  Request_Additional_Document("Request Additional Document")
+  View_Analytics("View Analytics")
+  Export_Claims("Export Claims")
+end
+Client -- Register_Account
+Client -- Manage_Claim_Drafts
+Client -- Submit_Claim
+Client -- Track_Claim
+Client -- Resubmit_Claim
+Client -- Upload_Claim_Document
+Client -- Sign_In
+Client -- Manage_Profile
+Client -- View_Notifications
+Client -- Discuss_Claim
+Sign_In --- Analyst
+Manage_Profile --- Analyst
+View_Notifications --- Analyst
+Discuss_Claim --- Analyst
+Browse_Claim_Queue --- Analyst
+Take_Claim --- Analyst
+Review_Claim --- Analyst
+Decide_Claim --- Analyst
+Request_Additional_Document --- Analyst
+View_Analytics --- Analyst
+Export_Claims --- Analyst

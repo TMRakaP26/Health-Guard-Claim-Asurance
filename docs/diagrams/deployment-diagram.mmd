@@ -1,0 +1,64 @@
+---
+title: Deployment Diagram - HealthGuard Docker Compose Deployment
+config:
+  flowchart:
+    curve: basis
+    nodeSpacing: 34
+    rankSpacing: 60
+    diagramPadding: 20
+---
+flowchart TB
+%% Deployment view of compose.yaml, the two Dockerfiles, docker/default.conf,
+%% docker/apache.conf, docker/entrypoint.sh and main.tf (optional Azure VM).
+%% Nodes are «device» or «execution environment» (subgraph containers); artifacts are
+%% the deployed software and data. Communication paths carry only protocols/paths that
+%% appear in the configuration. Database credentials, IP addresses and secrets are omitted.
+  accTitle: HealthGuard deployment
+  accDescr {
+    A browser loads the React build from the nginx frontend container, which proxies
+    /api and /storage to the Apache/PHP Laravel container. Laravel reads and writes the
+    MySQL container and can reach the optional Mailpit container over SMTP.
+  }
+
+  subgraph ws["«device» Client workstation"]
+    browser["«artifact» Web browser"]
+  end
+
+  subgraph host["«device» Docker host — Ubuntu 24.04 VM (Terraform) or operator machine"]
+    direction TB
+
+    subgraph fe["«execution environment» frontend container — nginx:stable-alpine, port 80"]
+      direction TB
+      spa["«artifact» SPA build<br/>index.html + /assets"]
+      nginxconf["«artifact» default.conf"]
+    end
+
+    subgraph be["«execution environment» backend container — php:8.4-apache, port 80"]
+      direction TB
+      laravel["«artifact» Laravel API<br/>public/index.php + app/"]
+      apacheconf["«artifact» apache.conf"]
+      entry["«artifact» healthguard-entrypoint"]
+      storage["«artifact» private claim documents and<br/>public profile photos (volume storage)"]
+      appdata["«artifact» APP_KEY<br/>(volume appdata)"]
+    end
+
+    subgraph db["«execution environment» db container — mysql:8.4, port 3306"]
+      direction TB
+      schema["«database» healthguard schema<br/>users, claims, claim_histories, documents, ..."]
+      dbdata["«artifact» MySQL data files<br/>(volume dbdata)"]
+    end
+
+    subgraph mp["«execution environment» mailpit container — axllent/mailpit:v1.27, port 1025"]
+      mail["«artifact» captured mail store"]
+    end
+  end
+
+  browser -- "HTTP :8080 (published on 127.0.0.1)" --> fe
+  fe -- "HTTP /api/ and /storage/ (proxy_pass backend:80)" --> be
+  be -- "MySQL protocol db:3306" --> db
+  be -. "SMTP mailpit:1025 (optional mail-dev profile)" .-> mp
+
+  classDef device fill:#f4f6f5,stroke:#3d4a45,stroke-width:1.6px
+  classDef artifact fill:#ffffff,stroke:#6b7671
+  class ws,host device
+  class browser,spa,nginxconf,laravel,apacheconf,entry,storage,appdata,schema,dbdata,mail artifact

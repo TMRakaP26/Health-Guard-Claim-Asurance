@@ -1,0 +1,95 @@
+---
+title: Sequence Diagram - Decide Claim
+config:
+  sequence:
+    mirrorActors: false
+    actorMargin: 56
+    messageMargin: 40
+    messageFontSize: 14
+    actorFontSize: 15
+    noteFontSize: 13
+    activationWidth: 12
+    boxMargin: 12
+    diagramMarginX: 20
+    diagramMarginY: 16
+---
+sequenceDiagram
+%% Use case: Decide Claim (sea-level, Analyst).
+%% Evidence: ClaimDetail.tsx decision form and PATCH /claims/{id}/status handler,
+%% ClaimController::updateStatus, ClaimDecisionRequest, ClaimService::decide,
+%% ClaimPolicy::decide, ClaimHistoryService::record, NotificationService::send,
+%% routes/api.php and app/Enums/ClaimStatus.php.
+%% Boundary/control/entity roles follow the MVC split evidenced by the repository:
+%% the React page is the view, controllers/services/policies coordinate, models are entities.
+%% Guards and the conditional mail step are notes rather than nested frames so the
+%% single scenario stays readable; the traceability stays in diagram-notes.md.
+  actor Analyst
+  participant UI as «boundary»<br/>ClaimDetail
+  participant API as «control»<br/>ClaimController
+  participant CLAIM as «entity»<br/>Claim
+  participant REQ as «control»<br/>ClaimDecisionRequest
+  participant POL as «control»<br/>ClaimPolicy
+  participant SVC as «control»<br/>ClaimService
+  participant HIST as «control»<br/>ClaimHistoryService
+  participant NOTIF as «control»<br/>NotificationService
+  participant HDB as «entity»<br/>ClaimHistory
+  participant NDB as «entity»<br/>Notification
+
+  Analyst->>UI: Open assigned claim
+  activate UI
+  UI->>API: GET /api/claims/{id}
+  activate API
+  API->>CLAIM: load claim, assignedAnalyst, documents
+  CLAIM-->>API: Claim
+  API-->>UI: 200 ClaimResource
+  deactivate API
+  UI-->>Analyst: Claim, documents and decision form
+
+  Note over UI,API: Guard: canDecide = claim.assigned_to = signed-in analyst
+
+  Analyst->>UI: Confirm and save decision
+  UI->>API: PATCH /api/claims/{id}/status
+  activate API
+  API->>REQ: validate decision (status, notes, approved_amount)
+  activate REQ
+  Note over REQ: status must be a ClaimStatus value<br/>notes required for Rejected / Needs Info<br/>approved_amount required for Partially Approved
+  REQ->>POL: decide(analyst, claim)
+  POL-->>REQ: allowed or denied
+  alt [analyst is not the assignee]
+    REQ-->>API: 403 Forbidden
+    API-->>UI: 403 error
+    UI-->>Analyst: Show action error
+  else [assigned analyst]
+    REQ-->>API: validated decision
+    API->>SVC: decide(analyst, claim, data)
+    activate SVC
+    SVC->>CLAIM: lockForUpdate() and load claim
+    CLAIM-->>SVC: Claim
+    SVC->>POL: authorize('decide', claim)
+    POL-->>SVC: allowed
+    Note over SVC: approved_amount must be positive and at most claim.amount<br/>otherwise 422. An unchanged claim is returned as is
+    SVC->>CLAIM: save status, notes, approved_amount
+    CLAIM-->>SVC: saved Claim
+    SVC->>HIST: record('status_changed', from, to, notes, amount)
+    activate HIST
+    HIST->>HDB: create
+    HDB-->>HIST: ClaimHistory
+    deactivate HIST
+    SVC->>NOTIF: send(client, claim, 'status_changed')
+    activate NOTIF
+    NOTIF->>NDB: create
+    NDB-->>NOTIF: Notification
+    Note over NOTIF: mail is optional: sent after commit when<br/>MailService is available and the client e-mail is verified
+    deactivate NOTIF
+    SVC-->>API: Claim
+    deactivate SVC
+    API-->>UI: 200 ClaimResource
+    deactivate API
+    UI->>API: reload(): claim and history
+    activate API
+    API-->>UI: Claim and paged ClaimHistory
+    deactivate API
+    UI-->>Analyst: Updated status, history entry and success toast
+  end
+  deactivate REQ
+  deactivate UI
